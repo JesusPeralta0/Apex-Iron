@@ -12,15 +12,26 @@ body {
   font-family: 'Lexend Deca', sans-serif;
   font-weight: 400;
 
+  position: relative;
+  isolation: isolate;     /* el fondo queda detrás del contenido, pero encima del color base */
+  overflow: hidden;       /* recorta los bordes que sobran del blur */
   background-color: var(--bg);
+  color: var(--text);
+}
+
+.contacto::before {
+  content: "";
+  position: absolute;
+  inset: -24px;
+  z-index: -1;
   background-image:
-    linear-gradient(rgba(5, 8, 20, .65), rgba(5, 8, 20, .50)),
+    linear-gradient(rgba(5, 8, 20, .75), rgba(5, 8, 20, .65)),
     url("/res/fondos/fondo_acercanosotros.jpg");
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-  background-attachment: fixed;
-  color: var(--text);
+  filter: blur(6px);
+  pointer-events: none;
 }
 
 /* Contenedor tipo vidrio */
