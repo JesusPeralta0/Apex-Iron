@@ -86,7 +86,7 @@ function validarCampoLogin(input) {
 });
 
 formLogin.addEventListener("submit", (e) => {
-    setErrorGeneral("");
+    
 
     const emailOk = validarCampoLogin(emailInput);
     const passOk = validarCampoLogin(passInput);
