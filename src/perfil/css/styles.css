@@ -1,0 +1,172 @@
+/* 1. Importaciones globales y de componentes */
+@import url("/css/vendor.css");
+@import url("/css/variables.css");
+@import url("/css/generales.css");
+@import url("/componentes/navbar/navbar.css");
+@import url("/componentes/Footer/footer.css");
+@import url("https://googleapis.com");
+
+/* 2. Base y fondo desenfocado con main::before */
+body {
+  font-family: 'Lexend Deca', sans-serif !important;
+  background-color: #050814 !important;
+  color: #e6edf3 !important;
+}
+
+main {
+  position: relative;
+  z-index: 0;
+}
+
+main::before {
+  content: "";
+  position: fixed;
+  inset: -24px;              
+  z-index: -1;
+  background-image:
+    linear-gradient(rgba(5, 8, 20, .75), rgba(5, 8, 20, .50)),
+    url("/res/fondos/fondo_acercanosotros.jpg");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  filter: blur(6px);         
+  pointer-events: none;
+}
+
+/* 3. Contenedores y tarjetas estilo vidrio */
+.perfil-seccion {
+  --surface: #151b23;
+  --border: #1e2630;
+  --text: #e6edf3;
+  --accent: #00d1ff;
+
+  font-family: 'Lexend Deca', sans-serif !important;
+  font-weight: 400;
+  background: transparent !important;
+  color: var(--text) !important;
+}
+
+.perfil-glass-card {
+  background: rgba(10, 15, 40, 0.65) !important;
+  backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+  border: 1px solid rgba(137, 202, 217, 0.25) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45) !important;
+  color: #e6edf3 !important;
+  transition: border-color 0.25s ease;
+}
+
+.perfil-glass-card:hover {
+  border-color: rgba(0, 209, 255, 0.5) !important;
+}
+
+.perfil-seccion h1,
+.perfil-seccion h2,
+.perfil-seccion h3 {
+  color: #e6edf3 !important;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+/* 4. Avatar circular */
+.perfil-avatar {
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #093c99, #1a6dff);
+  color: #ffffff;
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid rgba(137, 202, 217, 0.45);
+  box-shadow: 0 0 22px rgba(0, 209, 255, 0.35);
+}
+
+/* 5. Etiquetas e Inputs oscuros */
+.perfil-seccion .form-label {
+  color: #b8c7d9 !important;
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.perfil-seccion .form-control {
+  background-color: rgba(21, 27, 35, 0.88) !important;
+  border: 1px solid rgba(137, 202, 217, 0.25) !important;
+  color: #e6edf3 !important;
+  border-radius: 10px !important;
+  padding: 0.65rem 0.9rem !important;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.perfil-seccion .form-control::placeholder {
+  color: #6c7c93 !important;
+}
+
+.perfil-seccion .form-control:focus {
+  background-color: rgba(21, 27, 35, 0.98) !important;
+  border-color: #00d1ff !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 0 0.2rem rgba(0, 209, 255, 0.22) !important;
+}
+
+.perfil-seccion .form-control[readonly] {
+  background-color: rgba(11, 15, 20, 0.75) !important;
+  color: #8b9bb0 !important;
+  cursor: not-allowed;
+}
+
+/* 6. Botón principal */
+.perfil-seccion .btn-primary {
+  background: linear-gradient(135deg, #093c99, #1a6dff) !important;
+  border: none !important;
+  border-radius: 10px !important;
+  padding: 0.75rem 1.75rem !important;
+  font-weight: 600 !important;
+  font-size: 1rem !important;
+  letter-spacing: 0.5px;
+  color: #ffffff !important;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.perfil-seccion .btn-primary:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(26, 109, 255, 0.45) !important;
+}
+
+/* 7. Tabla de pedidos */
+.perfil-table {
+  --bs-table-bg: transparent !important;
+  --bs-table-hover-bg: rgba(137, 202, 217, 0.08) !important;
+  color: #e6edf3 !important;
+}
+
+.perfil-table thead th {
+  background-color: transparent !important;
+  border-bottom: 1px solid rgba(137, 202, 217, 0.25) !important;
+  color: #00d1ff !important;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.perfil-table tbody td {
+  background-color: transparent !important;
+  color: #e6edf3 !important;
+  border-bottom: 1px solid rgba(137, 202, 217, 0.1) !important;
+  padding: 0.9rem 0.75rem;
+}
+/* =========================================
+   PROTEGER EL DISEÑO DEL FOOTER
+   ========================================= */
+#footer-container,
+#footer-container footer {
+  position: relative;
+  z-index: 2;
+  background-color: #0b0f14 !important; /* Fondo oscuro sólido para que no se transparente */
+  color: #e6edf3 !important;
+}
