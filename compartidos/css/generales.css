@@ -1,3 +1,8 @@
+:root {
+  --form-font-size: clamp(1rem, 0.9rem + 0.4vw, 1.125rem);  /* 16px en celular → 18px en escritorio */
+  --form-small-size: 1rem;                                   /* mensajes de error */
+}
+
 body {
   font-family: 'Lexend Deca', sans-serif;
   font-size: 14pt;
@@ -54,7 +59,13 @@ form {
   .form-label {
     color: var(--apex-secondary);
     font-weight: 500;
-    font-size: 0.95rem;
+    font-size: var(--form-font-size);
+  }
+
+  /* Tamaño de letra de campos y selects */
+  .form-control,
+  .form-select {
+    font-size: var(--form-font-size);
   }
 
   /* Inputs translúcidos */
@@ -90,7 +101,12 @@ form {
 
   .invalid-feedback {
     color: #ff8c8c;
-    font-size: 0.85rem;
+    font-size: var(--form-small-size);
+  }
+
+  /* Botones dentro de formularios */
+  .btn {
+    font-size: var(--form-font-size);
   }
 }
 
