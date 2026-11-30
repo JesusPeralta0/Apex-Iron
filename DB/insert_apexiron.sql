@@ -19,7 +19,7 @@ INSERT INTO usuario(apellido,nombre,correo,contraseña,telefono,direccion) VALUE
 ('Sanchez','Eduardo','eduardo.sanchez.v@yahoo.com','EduSan90$','6642938172','Blvd. Agua Caliente 4558, Aviacion');
 
 
-INSERT INTO categoria(categoria,subcategoria,descripcion) VALUES 
+INSERT INTO categoria(categoria,nombre,descripcion) VALUES 
 ('Componentes de alto rendimiento','Procesadores y Tarjetas Madre','Procesadores de ultima generacion y placas base para maxima velocidad.'),
 ('Componentes de alto rendimiento','Tarjetas de Video (GPU)','Tarjetas graficas dedicadas para gaming extremo, renderizado y edicion.'),
 ('Componentes de alto rendimiento','Memorias RAM','Modulos de memoria DDR4 y DDR5 de alta frecuencia para multitarea fluida.'),
@@ -37,7 +37,7 @@ INSERT INTO categoria(categoria,subcategoria,descripcion) VALUES
 ('Perifericos y Accesorios','Webcams y Accesorios de Escritorio','Camaras web HD, mousepads XL, soportes para monitor y concentradores USB.');
 
 
-INSERT INTO producto(nombre,descripcion,precio,stock,id_categoria) VALUES
+INSERT INTO producto(nombre,descripcion,precio,stock,categoria_id_categoria) VALUES
 ('Procesador AMD Ryzen 5 7600','Procesador de 6 nucleos y 12 hilos con arquitectura Zen 4 (3.8 GHz a 5.1 GHz), TDP de 65 W, cache L3 de 32 MB.',3999.00,18,1),
 ('Tarjeta video ASUS Dual GeForce RTX 4060 8GB','Tarjeta grafica con 8 GB GDDR6, 3,072 nucleos CUDA y compatibilidad con DLSS 3. Sistema de ventilacion Axial-tech.',6499.00,12,2),
 ('Memoria RAM Kingston FURY Beast 16GB DDR5','Modulo DDR5 a 5,200 MT/s con disipador termico de perfil bajo. Soporta perfiles de overclocking Intel XMP 3.0.',1299.00,35,3),
@@ -55,7 +55,7 @@ INSERT INTO producto(nombre,descripcion,precio,stock,id_categoria) VALUES
 ('Microfono Logitech G Yeti GX','Micrófono dinamico USB con patrón supercardioide, tecnología Smart Audio Lock contra saturaciones e iluminacion RGB.',2499.00,15,14);
 
 
-INSERT INTO pedido(fecha_pedido,estado,id_usuario) VALUES 
+INSERT INTO pedido(fecha_pedido,estado,usuario_id_usuario) VALUES 
 ('2026-11-01','Pendiente',1),
 ('2026-11-02','Enviado',2),
 ('2026-11-03','Entregado',3),
@@ -73,19 +73,19 @@ INSERT INTO pedido(fecha_pedido,estado,id_usuario) VALUES
 ('2026-11-15','Cancelado',15);
 
 
-INSERT INTO detalle(id_pedido,id_producto,cantidad,precio_unitario) VALUES 
-(1,1,1,3999.00),
-(2,3,2,2598.00),
-(3,7,1,399.00),
-(4,2,1,6499.00),
-(5,5,2,2398.00),
-(6,8,1,2199.00),
-(7,4,3,1497.00),
-(8,9,1,3999.00),
-(9,12,4,996.00),
-(10,11,1,1399.00),
-(11,14,1,1299.00),
-(12,15,1,2499.00),
-(13,10,2,1798.00),
-(14,13,1,1599.00),
-(15,6,2,998.00);
+INSERT INTO detalle_pedido(id_pedido,id_producto,cantidad,precio_unitario,subtotal) VALUES 
+(1,1,1,3999.00,3999.00),
+(2,3,2,2598.00/2,2598.00),
+(3,7,1,399.00,399.00),
+(4,2,1,6499.00,6499.00),
+(5,5,2,2398.00/2,2398.00),
+(6,8,1,2199.00,2199.00),
+(7,4,3,1497.00/3,1497.00),
+(8,9,1,3999.00,3999.00),
+(9,12,4,996.00/4,996.00),
+(10,11,1,1399.00,1399.00),
+(11,14,1,1299.00,1299.00),
+(12,15,1,2499.00,2499.00),
+(13,10,2,1798.00/2,1798.00),
+(14,13,1,1599.00,1599.00),
+(15,6,2,998.00/2,998.00);
