@@ -130,3 +130,22 @@ body {
     background: rgba(255, 255, 255, 0.15);
     border-radius: 10px;
 }
+/*ALERTAS */
+.admin-input.is-invalid {
+    border-color: #ff6b6b !important;
+    box-shadow: none !important;
+    background-image: none;
+}
+.admin-input.is-invalid:focus {
+    box-shadow: 0 0 0 0.2rem rgba(255, 107, 107, 0.25) !important;
+}
+.invalid-feedback {
+    color: #ff8a8a;
+    font-size: 0.85rem;
+}
+
+.form-control.admin-input.is-valid {
+    border-color: #3ddc97 !important;
+    box-shadow: none !important;
+    background-image: none;
+}
