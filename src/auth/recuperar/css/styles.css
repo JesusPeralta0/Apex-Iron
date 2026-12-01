@@ -7,15 +7,17 @@
 main::before {
   content: "";
   position: fixed;
-  inset: 0;
+  inset: -24px;
   z-index: -1;
 
   background-image:
-    linear-gradient(rgba(5, 8, 20, .65), rgba(5, 8, 20, .50)),
+    linear-gradient(rgba(5, 8, 20, .75), rgba(5, 8, 20, .50)),
     url("/res/fondos/fondo_acercanosotros.jpg");
 
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
+  background-repeat: no-repeat;
+  filter: blur(6px);         /* la "distorsión": las líneas quedan suaves */
   pointer-events: none;
 }
