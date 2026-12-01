@@ -15,10 +15,10 @@ if (!usuario) {
 
 document.addEventListener('DOMContentLoaded', () => {
     // Autocompletar nombre si existe en apex_user
-    const inputNombre = document.getElementById('envio-nombre');
+    /*const inputNombre = document.getElementById('envio-nombre');
     if (inputNombre && usuario?.nombre) {
         inputNombre.value = usuario.nombre;
-    }
+    }*/
 
     renderizarResumen();
     configurarMetodoPago();
