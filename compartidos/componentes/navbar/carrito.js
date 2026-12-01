@@ -29,37 +29,8 @@ export function initCarrito() {
             return;
         }
 
-        const totalCompra = carrito.reduce((acc, item) => acc + (item.precio * item.cantidad), 0);
-        const nuevoPedido = {
-            folio: 'APX-' + Math.floor(1000 + Math.random() * 9000),
-            fecha: new Date().toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' }),
-            usuarioEmail: usuario.email,
-            estado: 'Completado',
-            total: totalCompra,
-            productos: [...carrito]
-        };
-
-        const pedidosGuardados = JSON.parse(localStorage.getItem('apex_pedidos') || '[]');
-        pedidosGuardados.push(nuevoPedido);
-        localStorage.setItem('apex_pedidos', JSON.stringify(pedidosGuardados));
-
-        if (typeof Swal !== 'undefined') {
-            Swal.fire({
-                toast: true,
-                position: 'bottom',
-                icon: 'success',
-                title: `Se han comprado los productos guardados en el carrito`,
-                showConfirmButton: false,
-                timer: 7200,
-                background: '#0d1333',
-                color: '#ffffff'
-            });
-        }
-        
-        carrito = [];
-        guardarCarrito();
-
-        // window.location.href = '/perfil/';
+        // Redirige a la vista de pago
+        window.location.href = '/checkout/';
     });
 }
 
@@ -162,7 +133,3 @@ window.eliminarDelCarrito = function (id) {
     carrito = carrito.filter(item => String(item.id) !== String(id));
     guardarCarrito();
 };
-
-
-
-
