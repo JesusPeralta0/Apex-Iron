@@ -9,3 +9,33 @@
 @import url("./patrocinadores.css");
 @import url("./elegirnos.css");
 @import url("./aironcito.css");
+
+.toast-apex {
+    background: #0b1538;
+    color: #ffffff;
+    padding: 14px 20px;
+    border: 1px solid #263c72;
+    border-radius: 12px;
+
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    font-weight: 500;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.35);
+
+    width: max-content;
+    max-width: calc(100vw - 40px);
+}
+
+.toast-icono {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #22c55e;
+    color: white;
+    font-weight: bold;
+}
