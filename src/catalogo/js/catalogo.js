@@ -4,14 +4,40 @@ const CATEGORIAS_SELECCIONABLES = document.querySelectorAll('.categoria');
 const indicador = document.querySelector('.indicador');
 let categoriaSeleccionada = document.querySelector('.categoria.activa');
 
-moverIndicador(categoriaSeleccionada);
+// Leer la categoría enviada por parámetro en la URL (ej. /catalogo/?categoria=laptops-equipos-armados)
+const params = new URLSearchParams(window.location.search);
+const categoriaParam = params.get('categoria');
+
+if (categoriaParam) {
+    const categoriaDesdeUrl = Array.from(CATEGORIAS_SELECCIONABLES).find(
+        categoria => categoria.dataset.categoria === categoriaParam
+    );
+
+    if (categoriaDesdeUrl && categoriaDesdeUrl !== categoriaSeleccionada) {
+        categoriaSeleccionada?.classList.remove('activa');
+        categoriaDesdeUrl.classList.add('activa');
+        categoriaSeleccionada = categoriaDesdeUrl;
+    }
+}
 
 function moverIndicador(elemento) {
+    if (!elemento || !indicador) return;
     indicador.style.left = `${elemento.offsetLeft}px`;
     indicador.style.width = `${elemento.offsetWidth}px`;
     indicador.style.height = `${elemento.offsetHeight}px`;
     indicador.style.top = `${elemento.offsetTop}px`;
 }
+
+moverIndicador(categoriaSeleccionada);
+
+// Recalcular posición del indicador cuando terminen de cargar fuentes y recursos
+window.addEventListener('load', () => {
+    moverIndicador(categoriaSeleccionada);
+});
+
+document.fonts?.ready.then(() => {
+    moverIndicador(categoriaSeleccionada);
+});
 
 window.addEventListener('resize', () => {
     moverIndicador(categoriaSeleccionada);
@@ -24,6 +50,11 @@ CATEGORIAS_SELECCIONABLES.forEach(categoria =>
         categoria.classList.add('activa');
         moverIndicador(categoria);
         categoriaSeleccionada = categoria;
+
+        // Mantener sincronizada la URL con la categoría activa sin recargar la página
+        const nuevaUrl = new URL(window.location.href);
+        nuevaUrl.searchParams.set('categoria', categoria.dataset.categoria);
+        window.history.replaceState(null, '', nuevaUrl);
     })
 );
 
