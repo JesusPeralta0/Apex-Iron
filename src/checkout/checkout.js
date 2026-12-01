@@ -1,7 +1,7 @@
 import { Swal } from '/js/vendor.js';
 import '/componentes/navbar/navbar.js';
 import '/componentes/Footer/footer-loader.js';
-import('/agente-ironcito/js/ironcito-agente.js').catch(() => {});
+import('/agente-ironcito/js/ironcito-agente.js').catch(() => { });
 
 const carrito = JSON.parse(localStorage.getItem('apex_cart')) || [];
 const usuario = JSON.parse(localStorage.getItem('apex_user'));
@@ -17,6 +17,13 @@ document.addEventListener('DOMContentLoaded', () => {
     renderizarResumen();
     configurarMetodoPago();
     configurarFormulario();
+});
+
+// Si el navegador restaura la página desde el caché (botón "atrás"), recarga
+window.addEventListener('pageshow', (event) => {
+    if (event.persisted) {
+        window.location.reload();
+    }
 });
 
 function renderizarResumen() {
@@ -74,6 +81,49 @@ function vencimientoValido(valor) {
     return anio > hoy.getFullYear() || (anio === hoy.getFullYear() && mes >= hoy.getMonth() + 1);
 }
 
+//-----------PAGO OXXO Y SPEI----------//
+
+function generarFichaPago(metodo, total) {
+    const aleatorio = (n) => Array.from({ length: n }, () => Math.floor(Math.random() * 10)).join('');
+    const monto = `$${total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
+
+    const vence = new Date();
+    vence.setDate(vence.getDate() + 3); // 3 días para pagar
+    const venceTxt = vence.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' });
+
+    if (metodo === 'Transferencia SPEI') {
+        const referencia = aleatorio(7);
+        const clabe = '000000' + aleatorio(12); // CLABE ficticia de 18 dígitos
+        return {
+            referencia,
+            venceTxt,
+            html: `
+                <p class="mb-2">Realiza tu transferencia con estos datos:</p>
+                <div class="text-start small">
+                    <p class="mb-1"><b>Banco:</b> Apex Bank (simulado)</p>
+                    <p class="mb-1"><b>CLABE:</b> ${clabe}</p>
+                    <p class="mb-1"><b>Referencia:</b> ${referencia}</p>
+                    <p class="mb-1"><b>Monto exacto:</b> ${monto}</p>
+                    <p class="mb-0"><b>Vence:</b> ${venceTxt}</p>
+                </div>`
+        };
+    }
+
+    // Pago en OXXO
+    const referencia = aleatorio(14).replace(/(.{4})/g, '$1 ').trim();
+    return {
+        referencia,
+        venceTxt,
+        html: `
+            <p class="mb-2">Presenta esta referencia en cualquier OXXO:</p>
+            <div class="text-start small">
+                <p class="mb-1"><b>Referencia:</b> ${referencia}</p>
+                <p class="mb-1"><b>Monto a pagar:</b> ${monto}</p>
+                <p class="mb-0"><b>Vence:</b> ${venceTxt}</p>
+            </div>`
+    };
+}
+
 // ---------- Método de pago y formato de campos ----------
 
 function configurarMetodoPago() {
@@ -114,12 +164,13 @@ function configurarMetodoPago() {
     });
 }
 
-// ---------- VALIDACIONES FORMULARIO ----------
+// ----------  FORMULARIO ----------//
 
 function configurarFormulario() {
     const form = document.getElementById('form-checkout');
     const btnConfirmar = document.getElementById('btn-confirmar-pago');
     const selectMetodo = document.getElementById('metodo-pago');
+    const textoOriginalBtn = btnConfirmar.innerHTML;
 
     const inputNombre = document.getElementById('envio-nombre');
     const inputTelefono = document.getElementById('envio-telefono');
@@ -201,37 +252,71 @@ function configurarFormulario() {
         btnConfirmar.disabled = true;
         btnConfirmar.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>Procesando pago...`;
 
-        await new Promise(resolve => setTimeout(resolve, 1400));
+       try {
+            await new Promise(resolve => setTimeout(resolve, 1400));
 
-        const totalCompra = carrito.reduce((acc, item) => acc + (item.precio * item.cantidad), 0);
+            const totalCompra = carrito.reduce((acc, item) => acc + (item.precio * item.cantidad), 0);
 
-        const nuevoPedido = {
-            folio: 'APX-' + Math.floor(1000 + Math.random() * 9000),
-            fecha: new Date().toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' }),
-            usuarioEmail: usuario.email,
-            estado: 'Completado',
-            metodoPago: metodo,
-            direccionEnvio: direccion,
-            telefono,
-            total: totalCompra,
-            productos: [...carrito]
-        };
+            // Solo SPEI y OXXO generan ficha
+            const ficha = esTarjeta ? null : generarFichaPago(metodo, totalCompra);
+            const folio = 'APX-' + Math.floor(1000 + Math.random() * 9000);
 
-        const pedidosGuardados = JSON.parse(localStorage.getItem('apex_pedidos') || '[]');
-        pedidosGuardados.push(nuevoPedido);
-        localStorage.setItem('apex_pedidos', JSON.stringify(pedidosGuardados));
-        localStorage.removeItem('apex_cart');
+            const nuevoPedido = {
+                folio,
+                fecha: new Date().toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' }),
+                usuarioEmail: usuario.email,
+                estado: esTarjeta ? 'Completado' : 'Pendiente de pago',
+                metodoPago: metodo,
+                direccionEnvio: direccion,
+                telefono,
+                total: totalCompra,
+                referenciaPago: ficha?.referencia || null,
+                venceEl: ficha?.venceTxt || null,
+                productos: [...carrito]
+            };
 
-        await Swal.fire({
-            icon: 'success',
-            title: '¡Compra realizada con éxito!',
-            html: `Tu pedido <b>${nuevoPedido.folio}</b> ha sido confirmado.<br>Total pagado: <b>$${totalCompra.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</b>`,
-            background: '#0d1333',
-            color: '#ffffff',
-            confirmButtonText: 'Ver mis pedidos',
-            confirmButtonColor: '#0dcaf0'
-        });
+            const pedidosGuardados = JSON.parse(localStorage.getItem('apex_pedidos') || '[]');
+            pedidosGuardados.push(nuevoPedido);
+            localStorage.setItem('apex_pedidos', JSON.stringify(pedidosGuardados));
+            localStorage.removeItem('apex_cart');
 
-        window.location.href = '/perfil/';
+            const estilosSwal = {
+                background: '#0d1333',
+                color: '#ffffff',
+                confirmButtonText: 'Ver mis pedidos',
+                confirmButtonColor: '#0dcaf0'
+            };
+
+            if (esTarjeta) {
+                await Swal.fire({
+                    icon: 'success',
+                    title: '¡Compra realizada con éxito!',
+                    html: `Tu pedido <b>${folio}</b> ha sido confirmado.<br>Total pagado: <b>$${totalCompra.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</b>`,
+                    ...estilosSwal
+                });
+            } else {
+                await Swal.fire({
+                    icon: 'info',
+                    title: 'Pedido registrado',
+                    html: `Tu pedido <b>${folio}</b> quedará confirmado cuando recibamos tu pago.<hr class="opacity-25">${ficha.html}`,
+                    ...estilosSwal
+                });
+            }
+
+            window.location.href = '/perfil/';
+
+        } catch (error) {
+            console.error('Error al procesar el pago:', error);
+            btnConfirmar.disabled = false;
+            btnConfirmar.innerHTML = textoOriginalBtn;
+            Swal.fire({
+                icon: 'error',
+                title: 'No se pudo procesar el pago',
+                text: 'Intenta de nuevo en unos momentos.',
+                background: '#0d1333',
+                color: '#ffffff',
+                confirmButtonColor: '#0dcaf0'
+            });
+        }
     });
 }
