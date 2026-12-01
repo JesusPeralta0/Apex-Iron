@@ -15,6 +15,11 @@ document.getElementById('formLogin')?.addEventListener('submit', (e) => {
             email,
             rol: 'admin'
         }));
+        sessionStorage.setItem(
+            "mensajeSesion",
+            "¡Inicio de sesión exitoso! Bienvenido a Apex Iron."
+        );
+
         window.location.href = '/';
         return;
     }
@@ -31,6 +36,12 @@ document.getElementById('formLogin')?.addEventListener('submit', (e) => {
 
     // Guardar sesión activa y redirigir al inicio
     localStorage.setItem('apex_user', JSON.stringify(u));
+
+    sessionStorage.setItem(
+        "mensajeSesion",
+        "¡Inicio de sesión exitoso! Bienvenido a Apex Iron."
+    );
+
     window.location.href = '/';
 });
 
