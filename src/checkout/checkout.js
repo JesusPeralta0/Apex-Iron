@@ -1,7 +1,7 @@
 import { Swal } from '/js/vendor.js';
 import '/componentes/navbar/navbar.js';
 import '/componentes/Footer/footer-loader.js';
-import('/agente-ironcito/js/ironcito-agente.js').catch(() => {});
+import('/agente-ironcito/js/ironcito-agente.js').catch(() => { });
 
 const carrito = JSON.parse(localStorage.getItem('apex_cart')) || [];
 const usuario = JSON.parse(localStorage.getItem('apex_user'));
@@ -14,15 +14,16 @@ if (!usuario) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    // Autocompletar nombre si existe en apex_user
-    const inputNombre = document.getElementById('envio-nombre');
-    if (inputNombre && usuario?.nombre) {
-        inputNombre.value = usuario.nombre;
-    }
-
     renderizarResumen();
     configurarMetodoPago();
     configurarFormulario();
+});
+
+// Si el navegador restaura la página desde el caché (botón "atrás"), recarga
+window.addEventListener('pageshow', (event) => {
+    if (event.persisted) {
+        window.location.reload();
+    }
 });
 
 function renderizarResumen() {
@@ -55,92 +56,267 @@ function renderizarResumen() {
     totalEl.textContent = formatoMoneda;
 }
 
+// ---------- Utilidades de validación ----------
+
+// Solo permite dígitos en un input
+function soloNumeros(input) {
+    input.addEventListener('input', () => {
+        input.value = input.value.replace(/\D/g, '');
+    });
+}
+
+// Marca o limpia el error de un campo y devuelve si es válido
+function marcar(input, esValido) {
+    input.classList.toggle('is-invalid', !esValido);
+    return esValido;
+}
+
+function vencimientoValido(valor) {
+    const m = valor.match(/^(0[1-9]|1[0-2])\/(\d{2})$/);
+    if (!m) return false;
+    const mes = parseInt(m[1], 10);
+    const anio = 2000 + parseInt(m[2], 10);
+    const hoy = new Date();
+    // Vigente hasta el último día del mes indicado
+    return anio > hoy.getFullYear() || (anio === hoy.getFullYear() && mes >= hoy.getMonth() + 1);
+}
+
+//-----------PAGO OXXO Y SPEI----------//
+
+function generarFichaPago(metodo, total) {
+    const aleatorio = (n) => Array.from({ length: n }, () => Math.floor(Math.random() * 10)).join('');
+    const monto = `$${total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
+
+    const vence = new Date();
+    vence.setDate(vence.getDate() + 3); // 3 días para pagar
+    const venceTxt = vence.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' });
+
+    if (metodo === 'Transferencia SPEI') {
+        const referencia = aleatorio(7);
+        const clabe = '000000' + aleatorio(12); // CLABE ficticia de 18 dígitos
+        return {
+            referencia,
+            venceTxt,
+            html: `
+                <p class="mb-2">Realiza tu transferencia con estos datos:</p>
+                <div class="text-start small">
+                    <p class="mb-1"><b>Banco:</b> Apex Bank (simulado)</p>
+                    <p class="mb-1"><b>CLABE:</b> ${clabe}</p>
+                    <p class="mb-1"><b>Referencia:</b> ${referencia}</p>
+                    <p class="mb-1"><b>Monto exacto:</b> ${monto}</p>
+                    <p class="mb-0"><b>Vence:</b> ${venceTxt}</p>
+                </div>`
+        };
+    }
+
+    // Pago en OXXO
+    const referencia = aleatorio(14).replace(/(.{4})/g, '$1 ').trim();
+    return {
+        referencia,
+        venceTxt,
+        html: `
+            <p class="mb-2">Presenta esta referencia en cualquier OXXO:</p>
+            <div class="text-start small">
+                <p class="mb-1"><b>Referencia:</b> ${referencia}</p>
+                <p class="mb-1"><b>Monto a pagar:</b> ${monto}</p>
+                <p class="mb-0"><b>Vence:</b> ${venceTxt}</p>
+            </div>`
+    };
+}
+
+// ---------- Método de pago y formato de campos ----------
+
 function configurarMetodoPago() {
     const selectMetodo = document.getElementById('metodo-pago');
     const seccionTarjeta = document.getElementById('seccion-tarjeta');
     const seccionAlt = document.getElementById('seccion-alternativa');
 
-    // Formatear número de tarjeta con espacios cada 4 dígitos
     const cardNumber = document.getElementById('card-number');
+    const cardExp = document.getElementById('card-exp');
+    const cardCvv = document.getElementById('card-cvv');
+    const telefono = document.getElementById('envio-telefono');
+
+    // Teléfono: solo números, máximo 10
+    telefono.addEventListener('input', () => {
+        telefono.value = telefono.value.replace(/\D/g, '').substring(0, 10);
+    });
+
+    // Tarjeta: 16 dígitos con espacios cada 4
     cardNumber.addEventListener('input', (e) => {
-        let valor = e.target.value.replace(/\D/g, '').substring(0, 16);
+        const valor = e.target.value.replace(/\D/g, '').substring(0, 16);
         e.target.value = valor.replace(/(.{4})/g, '$1 ').trim();
     });
 
+    // Vencimiento: formato MM/AA automático
+    cardExp.addEventListener('input', (e) => {
+        let v = e.target.value.replace(/\D/g, '').substring(0, 4);
+        if (v.length >= 3) v = v.substring(0, 2) + '/' + v.substring(2);
+        e.target.value = v;
+    });
+
+    // CVV: solo números
+    soloNumeros(cardCvv);
+
     selectMetodo.addEventListener('change', () => {
-        if (selectMetodo.value === 'Tarjeta de Crédito / Débito') {
-            seccionTarjeta.classList.remove('d-none');
-            seccionAlt.classList.add('d-none');
-        } else {
-            seccionTarjeta.classList.add('d-none');
-            seccionAlt.classList.remove('d-none');
-        }
+        const esTarjeta = selectMetodo.value === 'Tarjeta de Crédito / Débito';
+        seccionTarjeta.classList.toggle('d-none', !esTarjeta);
+        seccionAlt.classList.toggle('d-none', esTarjeta);
     });
 }
+
+// ----------  FORMULARIO ----------//
 
 function configurarFormulario() {
     const form = document.getElementById('form-checkout');
     const btnConfirmar = document.getElementById('btn-confirmar-pago');
+    const selectMetodo = document.getElementById('metodo-pago');
+    const textoOriginalBtn = btnConfirmar.innerHTML;
+
+    const inputNombre = document.getElementById('envio-nombre');
+    const inputTelefono = document.getElementById('envio-telefono');
+    const inputDireccion = document.getElementById('envio-direccion');
+    const cardName = document.getElementById('card-name');
+    const cardNumber = document.getElementById('card-number');
+    const cardExp = document.getElementById('card-exp');
+    const cardCvv = document.getElementById('card-cvv');
+
+    // Regla de validación de cada campo
+    const reglas = new Map([
+        [inputNombre, v => /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ][A-Za-zÁÉÍÓÚÜÑáéíóúüñ .'-]{2,}$/.test(v.trim())],
+        [inputTelefono, v => v.replace(/\D/g, '').length === 10],
+        [inputDireccion, v => v.trim().length >= 10],
+        [cardName, v => v.trim().length >= 3],
+        [cardNumber, v => /^\d{16}$/.test(v.replace(/\s/g, ''))],
+        [cardExp, v => vencimientoValido(v)],
+        [cardCvv, v => /^\d{3,4}$/.test(v)]
+    ]);
+
+    const camposTarjeta = [cardName, cardNumber, cardExp, cardCvv];
+
+    // Valida un campo y pinta rojo (inválido) o verde (válido)
+    function validarCampo(input) {
+        const ok = reglas.get(input)(input.value);
+        input.classList.toggle('is-invalid', !ok);
+        input.classList.toggle('is-valid', ok);
+        return ok;
+    }
+
+    // Validación en vivo
+    reglas.forEach((_, input) => {
+        // Al salir del campo: valida y lo marca como "tocado"
+        input.addEventListener('blur', () => {
+            input.dataset.tocado = 'true';
+            validarCampo(input);
+        });
+
+        // Al escribir: si ya fue tocado, revalida en vivo
+        input.addEventListener('input', () => {
+            if (input.dataset.tocado === 'true') {
+                validarCampo(input);
+            }
+        });
+    });
+
+    // Al cambiar de método de pago, limpia los estados de los campos de tarjeta
+    selectMetodo.addEventListener('change', () => {
+        camposTarjeta.forEach(inp => {
+            inp.classList.remove('is-invalid', 'is-valid');
+            delete inp.dataset.tocado;
+        });
+    });
 
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
 
-        const metodo = document.getElementById('metodo-pago').value;
+        const metodo = selectMetodo.value;
+        const esTarjeta = metodo === 'Tarjeta de Crédito / Débito';
 
-        // Validación básica si elige tarjeta
-        if (metodo === 'Tarjeta de Crédito / Débito') {
-            const numTarjeta = document.getElementById('card-number').value.replace(/\s/g, '');
-            const cvv = document.getElementById('card-cvv').value.trim();
-            if (numTarjeta.length < 16 || cvv.length < 3) {
-                Swal.fire({
-                    icon: 'warning',
-                    title: 'Datos de tarjeta incompletos',
-                    text: 'Verifica que los 16 dígitos y el CVV sean correctos.',
-                    background: '#0d1333',
-                    color: '#ffffff',
-                    confirmButtonColor: '#0dcaf0'
-                });
-                return;
-            }
+        // Valida todos los campos requeridos (los de tarjeta solo si ese método está elegido)
+        const campos = [inputNombre, inputTelefono, inputDireccion];
+        if (esTarjeta) campos.push(...camposTarjeta);
+
+        const resultados = campos.map(inp => {
+            inp.dataset.tocado = 'true';
+            return validarCampo(inp);
+        });
+
+        if (!resultados.every(Boolean)) {
+            form.querySelector('.is-invalid')?.focus();
+            return;
         }
 
-        // Simular procesamiento de pago
+        const telefono = inputTelefono.value.replace(/\D/g, '');
+        const direccion = inputDireccion.value.trim();
+
+        // Si todo está correcto, procesamos el pago...
         btnConfirmar.disabled = true;
         btnConfirmar.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>Procesando pago...`;
 
-        await new Promise(resolve => setTimeout(resolve, 1400));
+       try {
+            await new Promise(resolve => setTimeout(resolve, 1400));
 
-        const totalCompra = carrito.reduce((acc, item) => acc + (item.precio * item.cantidad), 0);
+            const totalCompra = carrito.reduce((acc, item) => acc + (item.precio * item.cantidad), 0);
 
-        const nuevoPedido = {
-            folio: 'APX-' + Math.floor(1000 + Math.random() * 9000),
-            fecha: new Date().toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' }),
-            usuarioEmail: usuario.email,
-            estado: 'Completado',
-            metodoPago: metodo,
-            direccionEnvio: document.getElementById('envio-direccion').value.trim(),
-            total: totalCompra,
-            productos: [...carrito]
-        };
+            // Solo SPEI y OXXO generan ficha
+            const ficha = esTarjeta ? null : generarFichaPago(metodo, totalCompra);
+            const folio = 'APX-' + Math.floor(1000 + Math.random() * 9000);
 
-        // Guardar en apex_pedidos (igual que tu lógica original)
-        const pedidosGuardados = JSON.parse(localStorage.getItem('apex_pedidos') || '[]');
-        pedidosGuardados.push(nuevoPedido);
-        localStorage.setItem('apex_pedidos', JSON.stringify(pedidosGuardados));
+            const nuevoPedido = {
+                folio,
+                fecha: new Date().toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' }),
+                usuarioEmail: usuario.email,
+                estado: esTarjeta ? 'Completado' : 'Pendiente de pago',
+                metodoPago: metodo,
+                direccionEnvio: direccion,
+                telefono,
+                total: totalCompra,
+                referenciaPago: ficha?.referencia || null,
+                venceEl: ficha?.venceTxt || null,
+                productos: [...carrito]
+            };
 
-        // Vaciar carrito
-        localStorage.removeItem('apex_cart');
+            const pedidosGuardados = JSON.parse(localStorage.getItem('apex_pedidos') || '[]');
+            pedidosGuardados.push(nuevoPedido);
+            localStorage.setItem('apex_pedidos', JSON.stringify(pedidosGuardados));
+            localStorage.removeItem('apex_cart');
 
-        await Swal.fire({
-            icon: 'success',
-            title: '¡Compra realizada con éxito!',
-            html: `Tu pedido <b>${nuevoPedido.folio}</b> ha sido confirmado.<br>Total pagado: <b>$${totalCompra.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</b>`,
-            background: '#0d1333',
-            color: '#ffffff',
-            confirmButtonText: 'Ver mis pedidos',
-            confirmButtonColor: '#0dcaf0'
-        });
+            const estilosSwal = {
+                background: '#0d1333',
+                color: '#ffffff',
+                confirmButtonText: 'Ver mis pedidos',
+                confirmButtonColor: '#0dcaf0'
+            };
 
-        window.location.href = '/perfil/';
+            if (esTarjeta) {
+                await Swal.fire({
+                    icon: 'success',
+                    title: '¡Compra realizada con éxito!',
+                    html: `Tu pedido <b>${folio}</b> ha sido confirmado.<br>Total pagado: <b>$${totalCompra.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</b>`,
+                    ...estilosSwal
+                });
+            } else {
+                await Swal.fire({
+                    icon: 'info',
+                    title: 'Pedido registrado',
+                    html: `Tu pedido <b>${folio}</b> quedará confirmado cuando recibamos tu pago.<hr class="opacity-25">${ficha.html}`,
+                    ...estilosSwal
+                });
+            }
+
+            window.location.href = '/perfil/';
+
+        } catch (error) {
+            console.error('Error al procesar el pago:', error);
+            btnConfirmar.disabled = false;
+            btnConfirmar.innerHTML = textoOriginalBtn;
+            Swal.fire({
+                icon: 'error',
+                title: 'No se pudo procesar el pago',
+                text: 'Intenta de nuevo en unos momentos.',
+                background: '#0d1333',
+                color: '#ffffff',
+                confirmButtonColor: '#0dcaf0'
+            });
+        }
     });
 }
