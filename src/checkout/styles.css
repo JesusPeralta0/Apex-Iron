@@ -1,0 +1,132 @@
+:root {
+    --apex-bg-deep: #060919;
+    --apex-card-bg: rgba(13, 18, 43, 0.78);
+    --apex-input-bg: rgba(23, 30, 62, 0.85);
+    --apex-border: rgba(255, 255, 255, 0.12);
+    --apex-primary: #3729ff;
+    --apex-primary-hover: #4d40ff;
+    --apex-accent: #6c7bff;
+}
+
+body {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    background-color: var(--apex-bg-deep);
+    background-image: 
+        radial-gradient(circle at 15% 20%, rgba(55, 41, 255, 0.14) 0%, transparent 45%),
+        radial-gradient(circle at 85% 75%, rgba(13, 202, 240, 0.08) 0%, transparent 45%);
+    min-height: 100vh;
+    color: #ffffff;
+}
+
+/* Tarjeta principal idéntica al Panel de Administrador */
+.admin-glass-card {
+    background: var(--apex-card-bg);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--apex-border);
+    border-radius: 16px;
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+}
+
+/* Subpanel para campos de tarjeta */
+.subpanel-tarjeta {
+    background: rgba(8, 12, 30, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Etiquetas e Inputs estilo Panel de Administrador */
+.admin-label {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: #e2e8f0;
+    margin-bottom: 0.4rem;
+}
+
+.admin-input {
+    background-color: var(--apex-input-bg) !important;
+    border: 1px solid var(--apex-border) !important;
+    border-radius: 8px !important;
+    color: #ffffff !important;
+    padding: 0.65rem 0.9rem;
+    font-size: 0.92rem;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.admin-input::placeholder {
+    color: #64748b;
+}
+
+.admin-input:focus {
+    border-color: var(--apex-accent) !important;
+    box-shadow: 0 0 0 0.2rem rgba(55, 41, 255, 0.25) !important;
+}
+
+/* Badge numerado de pasos */
+.badge-paso {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    background-color: var(--apex-primary);
+    color: #ffffff;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+/* Botón primario índigo/azul como "+ Añadir producto nuevo" */
+.btn-apex-primary {
+    background-color: var(--apex-primary);
+    border: none;
+    border-radius: 8px;
+    color: #ffffff;
+    font-weight: 600;
+    font-size: 0.92rem;
+    transition: all 0.2s ease;
+}
+
+.btn-apex-primary:hover,
+.btn-apex-primary:focus {
+    background-color: var(--apex-primary-hover);
+    color: #ffffff;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(55, 41, 255, 0.4);
+}
+
+/* Botón secundario oscuro como "Modificar producto existente" */
+.btn-apex-secondary {
+    background-color: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--apex-border);
+    border-radius: 8px;
+    color: #cbd5e1;
+    font-weight: 500;
+    font-size: 0.92rem;
+    transition: all 0.2s ease;
+}
+
+.btn-apex-secondary:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+}
+
+/* Alerta y acentos */
+.alert-apex {
+    background-color: rgba(55, 41, 255, 0.15);
+    border: 1px solid rgba(108, 123, 255, 0.35);
+    color: #cbd5e1;
+    border-radius: 8px;
+}
+
+.text-accent {
+    color: #7c8aff;
+}
+
+/* Scrollbar discreto para el resumen */
+#checkout-items::-webkit-scrollbar {
+    width: 5px;
+}
+#checkout-items::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 10px;
+}
