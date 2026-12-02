@@ -21,7 +21,7 @@
     <div id="contenedor-navbar" class="sticky-top z-3"></div>
 
     <main class="d-flex flex-column flex-grow-1">
-        <section id="producto" class="velo-tb pt-0 pb-4 d-flex flex-column flex-grow-1 align-items-center">
+        <section id="producto" class="velo-tb pt-0 pb-5 d-flex flex-column flex-grow-1 align-items-center">
               <!-- Botón para regresar al catálogo -->
               <div class="container pt-4">
                  <a href="../" class="btn btn-outline-light">
@@ -31,8 +31,8 @@
               </div>
 
             <div class="w-100">
-                <h1 id="p-nombre" class="mt-5 text-center text-apex-secondary">${PRODUCTO.nombre}</h1>
-                <p id="p-precio" class="text-center text-apex-secondary fs-5">Adquiere este producto por $${PRODUCTO.precio} MXN</p>
+                <h1 id="p-nombre" class="mt-5 text-center text-apex-secondary">Cargando producto...</h1>
+                <p id="p-precio" class="text-center text-apex-secondary fs-5"></p>
             </div>
             <div class="container">
                 <div class="row g-4">
@@ -41,18 +41,8 @@
                             <div class="card-img d-flex ratio ratio-4x3">
                                 <!-- Galeria -->
                                 <div id="galeria-producto" class="carousel slide galeria" data-bs-interval="false" data-bs-touch="false">
-                                    <!-- Puntitos -->
-                                    <div class="carousel-indicators">
-                                        <button type="button" data-bs-target="#galeria-producto" data-bs-slide-to="0"
-                                            class="bg-apex-primary active" aria-current="true" aria-label="Imagen 1">
-                                        </button>
-                                        <button type="button" data-bs-target="#galeria-producto" data-bs-slide-to="1"
-                                            class="bg-apex-primary" aria-label="Imagen 2">
-                                        </button>
-                                        <button type="button" data-bs-target="#galeria-producto" data-bs-slide-to="2"
-                                            class="bg-apex-primary" aria-label="Imagen 3">
-                                        </button>
-                                    </div>
+                                    <!-- Puntitos generados dinámicamente -->
+                                    <div id="p-indicadores" class="carousel-indicators"></div>
 
                                     <!-- Imágenes -->
                                     <div id="p-galeria" class="carousel-inner h-100"></div>
@@ -64,19 +54,56 @@
                     <div class="col-12 col-lg-6">
                         <div class="vidrio rounded-3 p-3 h-100 d-flex flex-column">
                             <div class="m-5">
-                                <h2 id="p-marca" class="h5 text-apex-secondary mb-2">MARCA: ${PRODUCTO.marca}</h2>
+                                <h2 id="p-marca" class="h5 text-apex-secondary mb-2"></h2>
                                 <div id="p-calificacion" class="producto-detalle-rating h5 text-apex-secondary mb-3"></div>
-                                <h2 id="p-modelo" class="h5 text-apex-secondary mb-0">MODELO: ${PRODUCTO.modelo}</h2>
+                                <h2 id="p-modelo" class="h5 text-apex-secondary mb-0"></h2>
                             </div>
 
                             <div class="flex-grow-1 d-flex align-items-center py-3">
-                                <p id="p-descripcion" class="mx-5 text-apex-secondary mb-0">${PRODUCTO.descripcion}</p>
+                                <p id="p-descripcion" class="mx-5 text-apex-secondary mb-0"></p>
                             </div>
 
                             <div class="m-5 text-center">
                                 <a href="#" id="btn-comprar" class="btn-apex-primary text-decoration-none text-center w-75">Comprar</a>
                             </div>
 
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sección de Opiniones y Calificación -->
+                <div id="seccion-resenas" class="resenas-wrapper mt-5">
+                    <div class="vidrio rounded-3 p-4 p-md-5">
+                        <div class="resenas-header d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 pb-4 mb-4">
+                            <div>
+                                <h2 class="h4 text-apex-secondary fw-bold mb-1">
+                                    <i class="fa-solid fa-star me-2 resenas-accent-icon" aria-hidden="true"></i>
+                                    Opiniones y calificación
+                                </h2>
+                                <p id="resenas-contador" class="resenas-subtitle mb-0">
+                                    Conoce la experiencia de otros clientes de Apex-Iron
+                                </p>
+                            </div>
+                            <div id="resenas-promedio" class="resenas-promedio text-apex-secondary h5 mb-0"></div>
+                        </div>
+
+                        <div class="row g-4 align-items-start">
+                            <!-- Columna izquierda: Formulario o invitación a iniciar sesión -->
+                            <div class="col-12 col-lg-5">
+                                <div id="resena-panel-auth" class="resena-subpanel p-4 rounded-3">
+                                    <!-- Se renderiza dinámicamente según el estado de sesión -->
+                                </div>
+                            </div>
+
+                            <!-- Columna derecha: Listado de reseñas -->
+                            <div class="col-12 col-lg-7">
+                                <div id="lista-resenas" class="resenas-lista d-flex flex-column gap-3" aria-live="polite">
+                                    <div class="resenas-estado text-center py-4">
+                                        <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                                        Cargando opiniones...
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -90,3 +117,5 @@
 
     <script src="./js/scripts.js" type="module"></script>
 </body>
+
+</html>

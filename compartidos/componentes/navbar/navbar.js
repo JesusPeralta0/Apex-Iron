@@ -224,6 +224,7 @@ function initNavbar() {
     }
 
     window.logout = function () {
+        localStorage.removeItem('apex_token');
         localStorage.removeItem('apex_user');
         localStorage.removeItem('apex_cart');
 
