@@ -36,6 +36,23 @@ const WIDGET_STYLESHEET_ID = 'ironcito-agente-css';
 
 let widgetInstance = null;
 
+// verifica si existe una sesion activa de apex-iron
+// (acepta jwt en apex_token y, durante la transicion desde localStorage, objeto valido en apex_user)
+function isUserAuthenticated() {
+  try {
+    const token = localStorage.getItem('apex_token');
+    if (token && token.trim()) return true;
+
+    const rawUser = localStorage.getItem('apex_user');
+    if (!rawUser) return false;
+    const parsed = JSON.parse(rawUser);
+    const user = parsed?.usuario && typeof parsed.usuario === 'object' ? parsed.usuario : parsed;
+    return Boolean(user && typeof user === 'object' && (user.id || user.correo || user.email || user.nombre));
+  } catch {
+    return false;
+  }
+}
+
 // inyecta los estilos encapsulados y las fuentes si aun no existen
 function injectStyles() {
   if (!document.getElementById(FONT_STYLESHEET_ID)) {
@@ -97,6 +114,9 @@ export function initIroncito() {
   // referencias del dom encapsulado
   const fabBtn = root.querySelector('#ironcito-chat-btn');
   const fabImg = root.querySelector('.ironcito-fab-img');
+  const authBackdropEl = root.querySelector('#ironcito-auth-backdrop');
+  const authBubbleEl = root.querySelector('#ironcito-auth-bubble');
+  const authCloseBtn = root.querySelector('#ironcito-auth-close-btn');
   const overlay = root.querySelector('#ironcito-overlay');
   const modalEl = root.querySelector('#ironcito-modal');
   const flyerEl = root.querySelector('#ironcito-flyer');
@@ -130,6 +150,7 @@ export function initIroncito() {
   // estado interno del chat
   let sessionId = getSessionId();
   let isOpen = false;
+  let isAuthBubbleOpen = false;
   let isCartOpen = Boolean(document.querySelector('#offcanvasCarrito.show, #offcanvasCarrito.showing'));
   let isLoading = false;
   let hasGreeted = false;
@@ -139,6 +160,7 @@ export function initIroncito() {
   let suggestionsNode = null;
   let pingTimerId = null;
   let closeCleanupTimerId = null;
+  let authCloseCleanupTimerId = null;
 
   // detecta si la vista actual corresponde a un dispositivo movil o con poca altura
   function isMobileViewport() {
@@ -149,6 +171,7 @@ export function initIroncito() {
   function syncFabVisibility() {
     fabBtn.classList.toggle('ironcito-fab--obscured', isCartOpen);
     if (isCartOpen) {
+      closeAuthPrompt();
       fabBtn.classList.remove('ironcito-fab--reappear');
       fabBtn.setAttribute('aria-hidden', 'true');
       fabBtn.setAttribute('tabindex', '-1');
@@ -156,6 +179,70 @@ export function initIroncito() {
     } else if (!isOpen) {
       fabBtn.removeAttribute('aria-hidden');
       fabBtn.removeAttribute('tabindex');
+    }
+  }
+
+  // muestra el globo de dialogo con fondo difuminado manteniendo nitido el boton de ironcito
+  function openAuthPrompt() {
+    if (!authBubbleEl || isCartOpen || isAuthBubbleOpen) return;
+    isAuthBubbleOpen = true;
+
+    if (authCloseCleanupTimerId) {
+      clearTimeout(authCloseCleanupTimerId);
+      authCloseCleanupTimerId = null;
+    }
+
+    previousBodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    authBackdropEl?.classList.add('ironcito-auth-backdrop--open');
+    authBackdropEl?.setAttribute('aria-hidden', 'false');
+    authBubbleEl.classList.add('ironcito-auth-bubble--open');
+    authBubbleEl.setAttribute('aria-hidden', 'false');
+    fabBtn.classList.add('activo', 'ironcito-fab--elevated');
+    fabBtn.setAttribute('aria-expanded', 'true');
+    fabBtn.setAttribute('aria-controls', 'ironcito-auth-bubble');
+  }
+
+  // cierra el globo de dialogo y restaura el fondo normal
+  function closeAuthPrompt() {
+    if (!authBubbleEl || !isAuthBubbleOpen) return;
+    isAuthBubbleOpen = false;
+
+    if (!isOpen) {
+      document.body.style.overflow = previousBodyOverflow;
+    }
+
+    authBackdropEl?.classList.remove('ironcito-auth-backdrop--open');
+    authBackdropEl?.setAttribute('aria-hidden', 'true');
+    authBubbleEl.classList.remove('ironcito-auth-bubble--open');
+    authBubbleEl.setAttribute('aria-hidden', 'true');
+
+    if (!isOpen) {
+      fabBtn.classList.remove('activo');
+      fabBtn.setAttribute('aria-expanded', 'false');
+      fabBtn.setAttribute('aria-controls', 'ironcito-modal');
+
+      // mantiene el boton por encima mientras termina de desvanecerse el fondo difuminado
+      if (authCloseCleanupTimerId) {
+        clearTimeout(authCloseCleanupTimerId);
+      }
+      authCloseCleanupTimerId = setTimeout(() => {
+        if (!isAuthBubbleOpen) {
+          fabBtn.classList.remove('ironcito-fab--elevated');
+        }
+        authCloseCleanupTimerId = null;
+      }, 580);
+    } else {
+      fabBtn.classList.remove('ironcito-fab--elevated');
+    }
+  }
+
+  function toggleAuthPrompt() {
+    if (isAuthBubbleOpen) {
+      closeAuthPrompt();
+    } else {
+      openAuthPrompt();
     }
   }
 
@@ -350,6 +437,12 @@ export function initIroncito() {
 
   // abre la ventana modal y lanza la animacion de vuelo de ironcito
   function open({ skipInitialGreeting = false } = {}) {
+    if (!isUserAuthenticated()) {
+      openAuthPrompt();
+      return;
+    }
+
+    closeAuthPrompt();
     if (isOpen) return;
     isOpen = true;
     if (closeCleanupTimerId) {
@@ -365,6 +458,7 @@ export function initIroncito() {
     fabBtn.classList.remove('ironcito-fab--reappear');
     fabBtn.classList.add('activo', 'ironcito-fab--hidden');
     fabBtn.setAttribute('aria-expanded', 'true');
+    fabBtn.setAttribute('aria-controls', 'ironcito-modal');
 
     // lanza el ascenso suave de ironcito hasta su posicion fija
     flyerEl.classList.remove('ironcito-flyer--active');
@@ -384,6 +478,11 @@ export function initIroncito() {
 
   // abre la ventana y envia automaticamente una accion rapida o mensaje
   function openWithPrompt(promptText) {
+    if (!isUserAuthenticated()) {
+      openAuthPrompt();
+      return;
+    }
+
     const cleanPrompt = typeof promptText === 'string' ? promptText.trim() : '';
     if (!cleanPrompt) {
       open();
@@ -554,9 +653,25 @@ export function initIroncito() {
   }
 
   // eventos de interaccion del usuario
-  fabBtn.addEventListener('click', open);
+  fabBtn.addEventListener('click', () => {
+    if (!isUserAuthenticated()) {
+      toggleAuthPrompt();
+      return;
+    }
+    open();
+  });
+  authCloseBtn?.addEventListener('click', closeAuthPrompt);
+  authBackdropEl?.addEventListener('click', closeAuthPrompt);
   closeBtn.addEventListener('click', close);
   resetBtn.addEventListener('click', resetConversation);
+
+  // cierra el globo de autenticacion al hacer clic fuera de el y del boton flotante
+  document.addEventListener('click', (event) => {
+    if (!isAuthBubbleOpen) return;
+    if (authBubbleEl?.contains(event.target) || fabBtn.contains(event.target)) return;
+    if (event.target.closest?.('[data-ironcito-prompt], .school-banner')) return;
+    closeAuthPrompt();
+  });
 
   // cierra al hacer clic fuera de la ventana modal
   overlay.addEventListener('click', (event) => {
@@ -567,9 +682,14 @@ export function initIroncito() {
 
   // cierra al presionar la tecla escape
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && isOpen) {
-      event.preventDefault();
-      close();
+    if (event.key === 'Escape') {
+      if (isOpen) {
+        event.preventDefault();
+        close();
+      } else if (isAuthBubbleOpen) {
+        event.preventDefault();
+        closeAuthPrompt();
+      }
     }
   });
 
@@ -623,6 +743,13 @@ export function initIroncito() {
     if (event.target?.id === 'offcanvasCarrito') {
       isCartOpen = false;
       syncFabVisibility();
+    }
+  });
+
+  // cierra el chat si se cierra la sesion desde otra pestana
+  window.addEventListener('storage', (event) => {
+    if ((event.key === 'apex_token' || event.key === 'apex_user') && !isUserAuthenticated() && isOpen) {
+      close();
     }
   });
 

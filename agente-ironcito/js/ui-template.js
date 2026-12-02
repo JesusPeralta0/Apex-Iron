@@ -32,6 +32,13 @@ const ICON_SEND = `
   </svg>
 `;
 
+const ICON_LOCK = `
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <rect x="4" y="11" width="16" height="10" rx="2" />
+    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+  </svg>
+`;
+
 // formatea la hora local actual para cada mensaje
 function formatCurrentTime() {
   return new Date().toLocaleTimeString('es-MX', {
@@ -62,6 +69,60 @@ export function createWidgetRoot({ sleepingAvatarUrl, flyingAvatarUrl }) {
         class="ironcito-fab-img"
       />
     </button>
+
+    <div
+      id="ironcito-auth-backdrop"
+      class="ironcito-auth-backdrop"
+      role="presentation"
+      aria-hidden="true"
+    ></div>
+
+    <aside
+      id="ironcito-auth-bubble"
+      class="ironcito-auth-bubble"
+      role="dialog"
+      aria-modal="true"
+      aria-hidden="true"
+      aria-labelledby="ironcito-auth-title"
+    >
+      <header class="ironcito-auth-header">
+        <div class="ironcito-header-brand">
+          <span class="ironcito-auth-icon" aria-hidden="true">${ICON_LOCK}</span>
+          <h2 id="ironcito-auth-title" class="ironcito-header-title">Ironcito</h2>
+        </div>
+        <button
+          type="button"
+          id="ironcito-auth-close-btn"
+          class="ironcito-icon-btn ironcito-auth-close"
+          title="Cerrar aviso"
+          aria-label="Cerrar aviso de inicio de sesión"
+        >
+          ${ICON_CLOSE}
+        </button>
+      </header>
+
+      <div class="ironcito-auth-body">
+        <div class="ironcito-auth-msg">
+          <p>
+            ¡Hola! Para hablar conmigo necesitas ser un <strong>usuario registrado de Apex-Iron</strong>.
+          </p>
+          <p>
+            Inicia sesión o crea tu cuenta gratis para recibir asesoría personalizada sobre hardware y compatibilidad.
+          </p>
+        </div>
+
+        <div class="ironcito-auth-actions">
+          <a href="/auth/login/" class="ironcito-auth-btn ironcito-auth-btn--primary">
+            Iniciar Sesión
+          </a>
+          <a href="/auth/registro/" class="ironcito-auth-btn ironcito-auth-btn--secondary">
+            Crear Cuenta
+          </a>
+        </div>
+      </div>
+
+      <span class="ironcito-auth-tail" aria-hidden="true"></span>
+    </aside>
 
     <div
       id="ironcito-overlay"

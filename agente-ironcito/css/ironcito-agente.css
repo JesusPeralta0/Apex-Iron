@@ -78,6 +78,13 @@
   opacity: 1;
 }
 
+/* mantiene el boton flotante nitido por encima del fondo difuminado de autenticacion */
+.ironcito-root .ironcito-fab.ironcito-fab--elevated {
+  z-index: 9997;
+  opacity: 1;
+  filter: drop-shadow(0 0 18px rgba(137, 202, 217, 0.35));
+}
+
 /* oculta el boton flotante al abrir el chat o el carrito */
 .ironcito-root .ironcito-fab.ironcito-fab--hidden,
 .ironcito-root .ironcito-fab.ironcito-fab--obscured {
@@ -116,6 +123,234 @@
   object-fit: contain;
   user-select: none;
   -webkit-user-drag: none;
+}
+
+/* fondo difuminado y oscurecido para el globo de autenticacion (igual que la ventana de chat) */
+
+.ironcito-root .ironcito-auth-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9995;
+  background: rgba(3, 5, 14, 0.93);
+  backdrop-filter: blur(0px) brightness(1);
+  -webkit-backdrop-filter: blur(0px) brightness(1);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.5s cubic-bezier(0.4, 0, 0.2, 1) 0.08s,
+    backdrop-filter 0.5s cubic-bezier(0.4, 0, 0.2, 1) 0.08s,
+    -webkit-backdrop-filter 0.5s cubic-bezier(0.4, 0, 0.2, 1) 0.08s,
+    visibility 0s linear 0.58s;
+}
+
+.ironcito-root .ironcito-auth-backdrop.ironcito-auth-backdrop--open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  backdrop-filter: blur(12px) brightness(0.45);
+  -webkit-backdrop-filter: blur(12px) brightness(0.45);
+  transition:
+    opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    backdrop-filter 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    -webkit-backdrop-filter 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0s;
+}
+
+/* globo de dialogo para usuarios no autenticados (estilo vidrio / opiniones de Apex-Iron) */
+
+.ironcito-root .ironcito-auth-bubble {
+  position: fixed;
+  right: 56px;
+  bottom: 146px;
+  z-index: 9999;
+  width: min(368px, calc(100vw - 32px));
+  font-family: 'Lexend Deca', var(--ic-font);
+  border-radius: 16px;
+  background: rgba(10, 15, 40, 0.82);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(137, 202, 217, 0.28);
+  box-shadow:
+    0 12px 36px rgba(0, 0, 0, 0.5),
+    0 0 24px rgba(137, 202, 217, 0.12);
+  overflow: visible;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform-origin: bottom right;
+  transform: translateY(10px) scale(0.94);
+  transition:
+    opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0.26s;
+}
+
+.ironcito-root .ironcito-auth-bubble.ironcito-auth-bubble--open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+  transition:
+    opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0s;
+}
+
+.ironcito-root .ironcito-auth-header {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 16px;
+  border-radius: 15px 15px 0 0;
+  background: rgba(5, 8, 24, 0.38);
+  border-bottom: 1px solid rgba(137, 202, 217, 0.22);
+}
+
+.ironcito-root .ironcito-auth-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #89cad9;
+  background: rgba(137, 202, 217, 0.14);
+  border: 1px solid rgba(137, 202, 217, 0.32);
+  flex-shrink: 0;
+}
+
+.ironcito-root .ironcito-auth-icon svg {
+  width: 13px;
+  height: 13px;
+  display: block;
+}
+
+.ironcito-root .ironcito-auth-close {
+  color: rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(137, 202, 217, 0.24);
+}
+
+.ironcito-root .ironcito-auth-close:hover {
+  color: #ffffff;
+  background: rgba(137, 202, 217, 0.16);
+  border-color: rgba(137, 202, 217, 0.5);
+}
+
+.ironcito-root .ironcito-auth-body {
+  position: relative;
+  z-index: 2;
+  padding: 15px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.ironcito-root .ironcito-auth-msg {
+  background: rgba(5, 8, 24, 0.45);
+  border: 1px solid rgba(137, 202, 217, 0.22);
+  border-radius: 12px;
+  padding: 13px 15px;
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+
+.ironcito-root .ironcito-auth-msg p {
+  margin: 0 0 8px 0;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.ironcito-root .ironcito-auth-msg p:last-child {
+  margin-bottom: 0;
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.ironcito-root .ironcito-auth-msg strong {
+  color: #89cad9;
+  font-weight: 600;
+}
+
+.ironcito-root .ironcito-auth-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.ironcito-root .ironcito-auth-btn {
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 14px;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+  text-align: center;
+  transition:
+    background 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.ironcito-root .ironcito-auth-btn--primary {
+  background: linear-gradient(135deg, #685abe, #2515cc);
+  border: 1px solid transparent;
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 6px 18px rgba(37, 21, 204, 0.45);
+}
+
+.ironcito-root .ironcito-auth-btn--primary:hover {
+  background: #89cad9;
+  color: #131111;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(137, 202, 217, 0.5);
+}
+
+.ironcito-root .ironcito-auth-btn--secondary {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #ffffff;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.ironcito-root .ironcito-auth-btn--secondary:hover {
+  background: rgba(137, 202, 217, 0.15);
+  border-color: rgba(137, 202, 217, 0.65);
+  color: #ffffff;
+  transform: translateY(-2px);
+}
+
+.ironcito-root .ironcito-auth-btn:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.ironcito-root .ironcito-auth-tail {
+  position: absolute;
+  right: 40px;
+  bottom: -9px;
+  width: 18px;
+  height: 18px;
+  background: rgba(10, 15, 40, 0.86);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-right: 1px solid rgba(137, 202, 217, 0.28);
+  border-bottom: 1px solid rgba(137, 202, 217, 0.28);
+  transform: rotate(45deg);
+  border-bottom-right-radius: 3px;
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  z-index: 1;
+  pointer-events: none;
 }
 
 /* overlay difuminado escenario de vuelo y ventana modal */
@@ -1024,6 +1259,16 @@
     width: 72px;
     height: 72px;
   }
+
+  .ironcito-root .ironcito-auth-bubble {
+    right: 16px;
+    bottom: 102px;
+    width: calc(100vw - 32px);
+  }
+
+  .ironcito-root .ironcito-auth-tail {
+    right: 26px;
+  }
 }
 
 /* adapta el chat y el boton flotante en pantallas horizontales con poca altura */
@@ -1033,6 +1278,22 @@
     bottom: max(12px, env(safe-area-inset-bottom));
     width: 62px;
     height: 62px;
+  }
+
+  .ironcito-root .ironcito-auth-bubble {
+    right: max(88px, calc(env(safe-area-inset-right) + 84px));
+    bottom: max(14px, env(safe-area-inset-bottom));
+    width: min(340px, calc(100vw - 108px));
+  }
+
+  .ironcito-root .ironcito-auth-tail {
+    right: -9px;
+    bottom: 22px;
+    border-right: 1px solid rgba(137, 202, 217, 0.28);
+    border-top: 1px solid rgba(137, 202, 217, 0.28);
+    border-bottom: 0;
+    border-radius: 0 3px 0 0;
+    clip-path: polygon(0 0, 100% 0, 100% 100%);
   }
 
   .ironcito-overlay {
@@ -1118,6 +1379,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ironcito-root .ironcito-fab,
+  .ironcito-root .ironcito-auth-backdrop,
+  .ironcito-root .ironcito-auth-bubble,
+  .ironcito-root .ironcito-auth-btn,
   .ironcito-overlay,
   .ironcito-stage,
   .ironcito-modal,

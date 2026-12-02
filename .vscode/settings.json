@@ -8,5 +8,7 @@
     ["/js", "./compartidos/js"],
     ["/componentes", "./compartidos/componentes"],
     ["/agente-ironcito", "./agente-ironcito"]
-  ]
+  ],
+  "markdown.extension.completion.enabled": false,
+  "markdown.extension.tableFormatter.enabled": false
 }
