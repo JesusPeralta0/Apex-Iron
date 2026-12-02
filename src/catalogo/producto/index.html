@@ -40,7 +40,7 @@
                         <div class="sticky sticky-lg-top z-2">
                             <div class="card-img d-flex ratio ratio-4x3">
                                 <!-- Galeria -->
-                                <div id="galeria-producto" class="carousel slide galeria" data-bs-interval="false">
+                                <div id="galeria-producto" class="carousel slide galeria" data-bs-interval="false" data-bs-touch="false">
                                     <!-- Puntitos -->
                                     <div class="carousel-indicators">
                                         <button type="button" data-bs-target="#galeria-producto" data-bs-slide-to="0"
@@ -64,7 +64,8 @@
                     <div class="col-12 col-lg-6">
                         <div class="vidrio rounded-3 p-3 h-100 d-flex flex-column">
                             <div class="m-5">
-                                <h2 id="p-marca" class="mb-2 h5 text-apex-secondary mb-1">MARCA: ${PRODUCTO.marca}</h2>
+                                <h2 id="p-marca" class="h5 text-apex-secondary mb-2">MARCA: ${PRODUCTO.marca}</h2>
+                                <div id="p-calificacion" class="producto-detalle-rating h5 text-apex-secondary mb-3"></div>
                                 <h2 id="p-modelo" class="h5 text-apex-secondary mb-0">MODELO: ${PRODUCTO.modelo}</h2>
                             </div>
 

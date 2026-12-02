@@ -1,4 +1,6 @@
 import { productos } from '../../utils/productos.js';
+import { habilitarSwipeGalerias } from '../../utils/galeriaSwipe.js';
+import { renderizarCalificacionHTML } from '../../utils/calificacion.js';
 
 const params = new URLSearchParams(window.location.search);
 const ID = params.get('id');
@@ -23,14 +25,22 @@ function renderProducto(producto) {
     document.getElementById('p-nombre').textContent = producto.nombre;
     document.getElementById('p-precio').textContent = `Adquiere este producto por $${Number(producto.precio).toLocaleString('es-MX')} MXN`;
     document.getElementById('p-marca').textContent = `MARCA: ${producto.marca}`;
+    const calificacionEl = document.getElementById('p-calificacion');
+    if (calificacionEl) {
+        const htmlCalificacion = renderizarCalificacionHTML(producto.calificacion);
+        calificacionEl.innerHTML = htmlCalificacion;
+        calificacionEl.classList.toggle('d-none', !htmlCalificacion);
+    }
     document.getElementById('p-modelo').textContent = `MODELO: ${producto.modelo}`;
     document.getElementById('p-descripcion').textContent = descripcion;
 
     // Galería: slides
     document.getElementById('p-galeria').innerHTML = imagenes.map((src, i) => `
     <div class="carousel-item h-100 ${i === 0 ? "active" : ""}">
-      <img class="rounded img-fluid h-100 mx-auto d-block" src="${src}" alt="${producto.nombre} ${i + 1}" loading="lazy">
+      <img class="rounded img-fluid h-100 mx-auto d-block" src="${src}" alt="${producto.nombre} ${i + 1}" loading="lazy" draggable="false">
     </div>`).join('');
+
+    habilitarSwipeGalerias(document.getElementById('producto'));
 }
 
 renderProducto(PRODUCTO);

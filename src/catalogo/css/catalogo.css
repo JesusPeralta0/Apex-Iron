@@ -59,14 +59,20 @@
       }
 
       .card-subtitle {
-        padding-bottom: .9rem;
-        border-bottom: 1px solid rgba(137, 202, 217, .2);
-        margin-bottom: 1rem !important;
+        margin-bottom: .45rem !important;
         font-weight: 500;
         font-size: .8rem !important;
         letter-spacing: .08em;
         text-transform: uppercase;
         color: #89cad9 !important;
+      }
+
+      .card-rating-bar {
+        font-size: .8rem;
+        color: #89cad9;
+        padding-bottom: .85rem;
+        border-bottom: 1px solid rgba(137, 202, 217, .2);
+        margin-bottom: 1rem;
       }
 
       .card-text {

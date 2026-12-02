@@ -3,6 +3,23 @@
         top: 20vh !important;
     }
 
+    .producto-detalle-rating {
+        .producto-rating {
+            padding-left: 0;
+
+            &:hover .rating-magnifier,
+            &:focus-visible .rating-magnifier {
+                transform: translateY(-50%) scale(1);
+            }
+        }
+
+        .rating-magnifier {
+            left: 0;
+            transform-origin: left center;
+            transform: translateY(-50%) scale(0.78);
+        }
+    }
+
     /* Botón de comprar: igual al de producto. */
     /* Discutir con el equipo si podríamos considerar una hoja de estilos para únicamente botones */
     .btn-apex-primary {
