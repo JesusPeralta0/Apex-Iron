@@ -16,23 +16,29 @@
   height: 100%;
 }
 
-/* Texto  */
+/* Texto */
 .hero-catalogo .hero-texto {
-  position: absolute;
-  left: var(--izq);     /* lo mueve a izquierda o derecha */
-  top: var(--txt-top);  /* sube o baja el texto */
-  max-width: none;
-  white-space: nowrap;  /* una sola línea */
+  position: absolute;   /* Asegura que use posicionamiento absoluto */
+  left: var(--izq);     
+  top: 20%;             /* <--- Sube el contenedor un poco más arriba para despejar el 40% */
+  max-width: 450px;     /* <--- Limita el ancho para que fuercen el salto de línea de forma natural */
   margin: 0;
   font-family: "Lexend Deca", sans-serif;
   font-weight: 600;
-  font-size: 2.5vw;     /* escala con la pantalla */
-  line-height: 1;
+  font-size: 2.3vw;     /* <--- Reduce ligeramente el tamaño para que respire mejor */
+  line-height: 1.25;     /* <--- Separa las líneas verticalmente para que no se encimen */
   letter-spacing: 0.04em;
   color: #fff;
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
 }
 
+.hero-catalogo .hero-texto span {
+  display: block;       /* Pone cada span en su propia línea */
+}
+
+.hero-catalogo .hero-texto span:first-child {
+  margin-left: -3.5vw;  /* Recorre la primera línea un poco a la izquierda */
+}
 /* Botón 1 */
 .hero .btn-hero {
   font-family: inherit !important;

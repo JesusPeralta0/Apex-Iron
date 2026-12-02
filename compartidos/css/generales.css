@@ -1,3 +1,8 @@
+:root {
+  --form-font-size: clamp(1rem, 0.9rem + 0.4vw, 1.125rem);  /* 16px en celular → 18px en escritorio */
+  --form-small-size: 1rem;                                   /* mensajes de error */
+}
+
 body {
   font-family: 'Lexend Deca', sans-serif;
   font-size: 14pt;
@@ -54,7 +59,13 @@ form {
   .form-label {
     color: var(--apex-secondary);
     font-weight: 500;
-    font-size: 0.95rem;
+    font-size: var(--form-font-size);
+  }
+
+  /* Tamaño de letra de campos y selects */
+  .form-control,
+  .form-select {
+    font-size: var(--form-font-size);
   }
 
   /* Inputs translúcidos */
@@ -90,7 +101,12 @@ form {
 
   .invalid-feedback {
     color: #ff8c8c;
-    font-size: 0.85rem;
+    font-size: var(--form-small-size);
+  }
+
+  /* Botones dentro de formularios */
+  .btn {
+    font-size: var(--form-font-size);
   }
 }
 
@@ -174,6 +190,26 @@ form {
 
 /* === Galería === */
 .galeria {
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+
+  &.galeria-swipeable {
+    cursor: grab;
+  }
+
+  &.galeria-swipeable.is-dragging {
+    cursor: grabbing;
+  }
+
+  .carousel-inner {
+    touch-action: pan-y;
+  }
+
+  img {
+    -webkit-user-drag: none;
+  }
+
   .carousel-indicators {
     mix-blend-mode: difference;
 
@@ -187,6 +223,121 @@ form {
     &.active {
       width: 28px;
       border-radius: 10px;
+    }
+  }
+}
+
+/* === Calificación con estrellas y efecto magnificado === */
+.producto-nuevo-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.2em 0.75em;
+  border-radius: 999px;
+  font-size: 0.9em;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: inherit;
+  background: rgba(137, 202, 217, 0.14);
+  border: 1px solid rgba(137, 202, 217, 0.35);
+  line-height: 1.2;
+}
+
+.producto-rating {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.15rem 0.35rem;
+  border-radius: 999px;
+  cursor: pointer;
+  outline: none;
+  z-index: 2;
+
+  &:hover,
+  &:focus-visible {
+    z-index: 30;
+
+    > .rating-stars {
+      opacity: 0;
+    }
+
+    .rating-magnifier {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+  }
+
+  > .rating-stars {
+    transition: opacity 0.15s ease;
+  }
+
+  .rating-stars {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2em;
+    line-height: 1;
+  }
+
+  .rating-star {
+    position: relative;
+    display: inline-block;
+    line-height: 1;
+  }
+
+  .rating-star-base {
+    display: block;
+    opacity: 0.45;
+  }
+
+  .rating-star-fill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+
+    i {
+      display: block;
+    }
+  }
+
+  .rating-magnifier {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.76);
+    opacity: 0;
+    pointer-events: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.34rem 0.68rem;
+    border-radius: 999px;
+    white-space: nowrap;
+    color: inherit;
+    background: rgba(137, 202, 217, 0.16);
+    border: 1px solid rgba(137, 202, 217, 0.4);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    transition: opacity 0.2s ease, transform 0.26s cubic-bezier(0.22, 1.35, 0.36, 1);
+
+    .rating-stars-lg {
+      font-size: 1.2em;
+      color: inherit;
+    }
+
+    .rating-score {
+      font-size: 1.05em;
+      font-weight: 700;
+      color: inherit;
+      letter-spacing: 0.02em;
+      padding-left: 0.42rem;
+      border-left: 1px solid rgba(137, 202, 217, 0.35);
+      line-height: 1;
     }
   }
 }

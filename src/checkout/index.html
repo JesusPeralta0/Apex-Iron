@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finalizar Compra | Apex Iron</title>
+
+    <!-- Rutas exactas desde la raíz del servidor (igual que en perfil) -->
+    <link rel="stylesheet" href="/css/vendor.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/css/generales.css">
+    <link rel="stylesheet" href="/componentes/navbar/navbar.css">
+    <link rel="stylesheet" href="/componentes/Footer/footer.css">
+    <link rel="stylesheet" href="./styles.css">
+</head>
+
+<body>
+    <!-- Componente Navbar -->
+    <div id="contenedor-navbar" class="sticky-top z-3"></div>
+
+    <!-- Contenedor principal centrado -->
+    <main class="container py-3 d-flex flex-column justify-content-center min-vh-100">
+        <div class="row justify-content-center">
+            <div class="col-12 col-xl-10">
+
+                <!-- Encabezado centrado estilo Panel de Administrador -->
+                <div class="text-center mb-3">
+                    <h2 class="fw-bold text-white mb-1">Finalizar Compra</h2>
+                    <p class="text-white small mb-0">Completa tus datos de envío y pago para confirmar tu orden en
+                        Apex-Iron.</p>
+                </div>
+
+
+                <!-- Tarjetas centradas -->
+                <div class="row g-4 align-items-start justify-content-center">
+
+                    <!-- Columna Izquierda: Formulario -->
+                    <div class="col-lg-7">
+                        <div class="admin-glass-card p-3 p-md-4">
+                            <form id="form-checkout">
+                                <!-- Paso 1: Envío -->
+                                <div class="d-flex align-items-center gap-2 mb-3">
+                                    <span class="badge-paso">1</span>
+                                    <h5 class="mb-0 fw-semibold text-white">Datos de Envío</h5>
+                                </div>
+
+                                <div class="row g-3 mb-4">
+                                    <div class="col-md-6">
+                                        <label for="envio-nombre" class="form-label admin-label">Nombre
+                                            completo:</label>
+                                        <input type="text" id="envio-nombre" class="form-control admin-input"
+                                            placeholder="Tu nombre completo">
+                                        <div class="invalid-feedback">El nombre es obligatorio.</div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="envio-telefono" class="form-label admin-label">Teléfono de
+                                            contacto:</label>
+                                        <input type="tel" id="envio-telefono" class="form-control admin-input"
+                                            maxlength="10" inputmode="numeric" autocomplete="tel" placeholder="55 1234 5678">
+                                        <div class="invalid-feedback">El teléfono debe tener 10 dígitos.</div>
+                                    </div>
+                                    <div class="col-12">
+                                        <label for="envio-direccion" class="form-label admin-label">Dirección
+                                            completa:</label>
+                                        <input type="text" id="envio-direccion" class="form-control admin-input"
+                                            placeholder="Calle, número, colonia, CP, Ciudad">
+                                        <div class="invalid-feedback">La dirección es obligatoria.</div>
+                                    </div>
+                                </div>
+
+                                <hr class="border-secondary opacity-25 my-3">
+
+                                <!-- Paso 2: Método de Pago -->
+                                <div class="d-flex align-items-center gap-2 mb-3">
+                                    <span class="badge-paso">2</span>
+                                    <h5 class="mb-0 fw-semibold text-white">Método de Pago</h5>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="metodo-pago" class="form-label admin-label">Selecciona una
+                                        opción:</label>
+                                    <select id="metodo-pago" class="form-select admin-input">
+                                        <option value="Tarjeta de Crédito / Débito">Tarjeta de Crédito / Débito</option>
+                                        <option value="Transferencia SPEI">Transferencia Bancaria (SPEI)</option>
+                                        <option value="Pago en OXXO">Efectivo en OXXO</option>
+                                    </select>
+                                </div>
+
+                                <!-- Campos de Tarjeta -->
+                                <div id="seccion-tarjeta" class="row g-3 p-3 rounded-3 subpanel-tarjeta mb-4 mx-0">
+                                    <div class="col-12">
+                                        <label for="card-name" class="form-label admin-label">Nombre en la
+                                            tarjeta:</label>
+                                        <input type="text" id="card-name" class="form-control admin-input"
+                                            placeholder="Como aparece en el plástico">
+                                        <div class="invalid-feedback">El nombre de la tarjeta es obligatorio.</div>
+                                    </div>
+                                    <div class="col-12">
+                                        <label for="card-number" class="form-label admin-label">Número de tarjeta (16
+                                            dígitos):</label>
+                                        <input type="text" id="card-number" class="form-control admin-input"
+                                            maxlength="19" placeholder="4532 •••• •••• 8890">
+                                        <div class="invalid-feedback">El número de tarjeta debe tener 16 dígitos.</div>
+                                    </div>
+                                    <div class="col-6">
+                                        <label for="card-exp" class="form-label admin-label">Vencimiento
+                                            (MM/AA):</label>
+                                        <input type="text" id="card-exp" class="form-control admin-input" maxlength="5"
+                                            placeholder="08/29">
+                                        <div class="invalid-feedback">Usa el formato MM/AA y una fecha vigente.</div>
+
+                                    </div>
+                                    <div class="col-6">
+                                        <label for="card-cvv" class="form-label admin-label">CVV:</label>
+                                        <input type="password" id="card-cvv" class="form-control admin-input"
+                                            maxlength="3" placeholder="123">
+                                        <div class="invalid-feedback">El CVV debe tener 3 dígitos.</div>
+                                    </div>
+                                </div>
+
+                                <!-- Aviso para SPEI / OXXO -->
+                                <div id="seccion-alternativa" class="alert alert-apex d-none small mb-4">
+                                    <i class="fa-solid fa-circle-info me-2"></i>
+                                    Al confirmar, se generará tu ficha y folio de pago automático y tu pedido quedará
+                                    registrado en tu perfil.
+                                </div>
+
+                                <!-- Botones centrados estilo Panel de Administrador -->
+                                <div class="d-flex flex-column flex-sm-row gap-3 justify-content-center mt-4">
+                                    <a href="/catalogo/index.html" class="btn btn-apex-secondary px-4 py-2">
+                                        <i class="fa-solid fa-arrow-left me-1"></i> Seguir comprando
+                                    </a>
+                                    <button type="submit" id="btn-confirmar-pago"
+                                        class="btn btn-apex-primary px-4 py-2">
+                                        <i class="fa-solid fa-lock me-1"></i> Confirmar y Pagar
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Columna Derecha: Resumen del Pedido -->
+                    <div class="col-lg-5">
+                        <div class="admin-glass-card p-4 p-md-5">
+                            <h5 class="fw-semibold text-white mb-1">Resumen de tu Pedido</h5>
+                            <p class="text-secondary small mb-4">Verifica los artículos antes de confirmar</p>
+
+                            <div id="checkout-items" class="mb-3 pe-1" style="max-height: 310px; overflow-y: auto;">
+                                <!-- Se llena dinámicamente desde checkout.js -->
+                            </div>
+
+                            <hr class="border-secondary opacity-25 my-3">
+
+                            <div class="d-flex justify-content-between mb-2 small text-secondary">
+                                <span>Subtotal</span>
+                                <span id="checkout-subtotal" class="text-white">$0.00</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-3 small text-secondary">
+                                <span>Envío estándar</span>
+                                <span class="text-success fw-semibold">Gratis</span>
+                            </div>
+
+                            <div
+                                class="d-flex justify-content-between align-items-center pt-3 border-top border-secondary border-opacity-25">
+                                <span class="fw-semibold text-white">Total a pagar</span>
+                                <span id="checkout-total" class="fs-4 fw-bold text-accent">$0.00</span>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Scripts desde la raíz del servidor -->
+    <script type="module" src="/js/vendor.js"></script>
+    <!-- Footer -->
+    <div id="footer-container"></div>
+    <script type="module" src="./checkout.js"></script>
+</body>
+
+
+</html>

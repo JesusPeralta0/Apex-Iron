@@ -226,6 +226,12 @@ function initNavbar() {
     window.logout = function () {
         localStorage.removeItem('apex_user');
         localStorage.removeItem('apex_cart');
+
+            sessionStorage.setItem(
+                "mensajeSesion",
+                "Sesión cerrada correctamente. ¡Te esperamos pronto!"
+             );
+
         window.location.href = '/';
     };
 

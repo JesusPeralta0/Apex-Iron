@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Mi Perfil | Apex-Iron</title>
+    <!-- Favicon -->
+    <link rel="icon" type="image/x-icon" href="/res/favicon.ico" sizes="32x32">
+    <link rel="apple-touch-icon" href="/res/logos/apex-simple.png">
+
+    <!-- Estilos nuestros -->
+    <link rel="stylesheet" href="./css/styles.css">
+</head>
+
+<body class="d-flex flex-column min-vh-100">
+
+    <!-- Componente Navbar -->
+    <div id="contenedor-navbar" class="sticky-top z-3"></div>
+
+    <main class="d-flex flex-column flex-grow-1">
+        <section class="perfil-seccion py-5 d-flex flex-column flex-grow-1">
+            <div class="container">
+                <!-- Encabezado centrado estilo Contacto -->
+                <div class="text-center mb-5">
+                    <h1 class="mb-2">Mi Perfil</h1>
+                    <p class="opacity-75 mb-0">Administra tu información personal y consulta el historial de tus pedidos</p>
+                </div>
+
+                <!-- Alerta de notificaciones -->
+                <div id="alertaPerfil" class="alert d-none" role="alert"></div>
+
+                <div class="row g-4">
+                    <!-- Columna Izquierda: Tarjeta de Usuario -->
+                    <div class="col-12 col-lg-4">
+                        <div class="perfil-glass-card p-4 h-100 d-flex flex-column justify-content-between text-center">
+                            <div class="py-2">
+                                <div class="perfil-avatar mb-3">
+                                    <span id="inicialesUsuario">AI</span>
+                                </div>
+                                <h2 id="nombreCompleto" class="h4 fw-bold mb-1">Cargando...</h2>
+                                <p id="correoUsuario" class="opacity-75 small mb-3">usuario@apexiron.com</p>
+                                <span id="badgeRol" class="badge bg-info text-dark px-3 py-2">Cliente</span>
+                            </div>
+
+                            <div class="d-grid gap-2 mt-4">
+                                <a id="btnPanelAdmin" href="/panel_adm/" class="btn btn-outline-warning btn-sm d-none">
+                                    <i class="fa-solid fa-user-gear me-1"></i> Panel Administrador
+                                </a>
+                                <button id="btnCerrarSesionPerfil" type="button" class="btn btn-outline-danger btn-sm">
+                                    <i class="fa-solid fa-right-from-bracket me-1"></i> Cerrar Sesión
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Columna Derecha: Formulario de Datos Personales -->
+                    <div class="col-12 col-lg-8">
+                        <div class="perfil-glass-card p-4 p-md-5 h-100">
+                            <h3 class="h5 fw-bold mb-4">
+                                <i class="fa-solid fa-id-card me-2" style="color: var(--accent);"></i>Información de la Cuenta
+                            </h3>
+
+                            <form id="formPerfil">
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label">Nombre</label>
+                                        <input type="text" id="inputNombre" class="form-control" required>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Apellido</label>
+                                        <input type="text" id="inputApellido" class="form-control" required>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Correo electrónico</label>
+                                        <input type="email" id="inputCorreo" class="form-control" readonly>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Teléfono</label>
+                                        <input type="tel" id="inputTelefono" class="form-control" placeholder="5512345678">
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label">Dirección de entrega</label>
+                                        <input type="text" id="inputDireccion" class="form-control" placeholder="Calle, número, colonia, ciudad">
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label">Nueva contraseña <span class="opacity-75">(déjala vacía para conservar la actual)</span></label>
+                                        <input type="password" id="inputContrasena" class="form-control" placeholder="••••••••">
+                                    </div>
+                                </div>
+
+                                <div class="mt-4">
+                                    <button type="submit" class="btn btn-primary w-100">
+                                        Guardar cambios
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Sección Inferior: Historial de Pedidos -->
+                    <div class="col-12">
+                        <div class="perfil-glass-card p-4 p-md-5">
+                            <h3 class="h5 fw-bold mb-4">
+                                <i class="fa-solid fa-box-open me-2" style="color: var(--accent);"></i>Historial de Pedidos
+                            </h3>
+
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle mb-0 perfil-table">
+                                    <thead>
+                                        <tr>
+                                            <th># Pedido</th>
+                                            <th>Fecha</th>
+                                            <th>Estado</th>
+                                            <th class="text-end">Detalles</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tablaPedidos">
+                                        <tr>
+                                            <td colspan="4" class="text-center opacity-75 py-4">Cargando tus pedidos...</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal para ver productos de un pedido -->
+    <div class="modal fade" id="modalDetallePedido" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content bg-dark text-white border-secondary">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title" id="tituloModalPedido">Detalle del Pedido</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body" id="cuerpoModalPedido">
+                    Cargando productos...
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div id="footer-container"></div>
+
+    <script src="./js/scripts.js" type="module"></script>
+</body>
+
+</html>
