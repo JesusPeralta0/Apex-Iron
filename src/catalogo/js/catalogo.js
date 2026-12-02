@@ -1,4 +1,6 @@
 import { productos } from '../utils/productos.js';
+import { habilitarSwipeGalerias } from '../utils/galeriaSwipe.js';
+import { renderizarCalificacionHTML } from '../utils/calificacion.js';
 
 const CATEGORIAS_SELECCIONABLES = document.querySelectorAll('.categoria');
 const indicador = document.querySelector('.indicador');
@@ -70,7 +72,7 @@ function inyectarProductos() {
             <div class="card h-100 p-2 border-0">
                 <div class="card-img d-flex ratio ratio-4x3">
 
-                    <div id="galeria-${PRODUCTO.id}" class="carousel slide galeria" data-bs-interval="false">
+                    <div id="galeria-${PRODUCTO.id}" class="carousel slide galeria" data-bs-interval="false" data-bs-touch="false">
                         <!-- Puntitos -->
                         <div class="carousel-indicators">
                             ${PRODUCTO.imagenes.map((_, i) => `
@@ -83,7 +85,7 @@ function inyectarProductos() {
                         <div class="carousel-inner h-100">
                         ${PRODUCTO.imagenes.map((src, i) => `
                             <div class="carousel-item h-100 ${i === 0 ? "active" : ""}">
-                            <img class="rounded img-fluid mx-auto d-block" src="${src}" alt="${PRODUCTO.nombre} ${i + 1}" loading="lazy">
+                            <img class="rounded img-fluid mx-auto d-block" src="${src}" alt="${PRODUCTO.nombre} ${i + 1}" loading="lazy" draggable="false">
                             </div>`).join('')}
                         </div>
                     </div>
@@ -93,7 +95,10 @@ function inyectarProductos() {
                                <!-- Texto -->
                 <div class="card-body rounded-bottom-3 vidrio rounded-3 p-3 d-flex flex-column">
                     <h3 class="card-title text-apex-secondary h5 text-center align-content-end titulo-2l">${PRODUCTO.nombre}</h3>
-                    <h4 class="card-subtitle text-apex-accent h6 mb-2 text-center text-muted">${PRODUCTO.marca ?? ''}</h4>
+                    <h4 class="card-subtitle text-apex-accent h6 text-center text-muted">${PRODUCTO.marca ?? ''}</h4>
+                    <div class="card-rating-bar d-flex justify-content-center">
+                        ${renderizarCalificacionHTML(PRODUCTO.calificacion)}
+                    </div>
                     <p class="card-text text-apex-secondary descripcion-3l">${PRODUCTO.descripcion}</p>
                     <p class="text-apex-secondary fw-bold text-center mb-3">\$${Number(PRODUCTO.precio).toLocaleString('es-MX')} MXN</p>
 
@@ -108,6 +113,7 @@ function inyectarProductos() {
         htmlProductos += tarjetaProducto;
     }
     ESPACIO_PRODUCTOS.innerHTML = htmlProductos;
+    habilitarSwipeGalerias(ESPACIO_PRODUCTOS);
 }
 
 inyectarProductos();
