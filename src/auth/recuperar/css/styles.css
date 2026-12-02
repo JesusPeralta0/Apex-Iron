@@ -17,7 +17,138 @@ main::before {
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-  background-repeat: no-repeat;
   filter: blur(6px);         /* la "distorsión": las líneas quedan suaves */
   pointer-events: none;
+}
+
+.recuperar-subtitle {
+  color: rgba(255, 255, 255, 0.78);
+  line-height: 1.45;
+}
+
+/* Indicador de progreso de 2 pasos */
+.otp-steps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.otp-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: rgba(255, 255, 255, 0.52);
+  font-size: 0.85rem;
+  font-weight: 500;
+  transition: color 0.2s ease;
+}
+
+.otp-step-num {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(137, 202, 217, 0.3);
+  color: rgba(255, 255, 255, 0.75);
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.otp-step.active {
+  color: var(--apex-light);
+}
+
+.otp-step.active .otp-step-num {
+  background: linear-gradient(135deg, #0c024e, #2515cc);
+  border-color: var(--apex-secondary);
+  color: var(--apex-light);
+  box-shadow: 0 0 12px rgba(137, 202, 217, 0.35);
+}
+
+.otp-step.completed {
+  color: var(--apex-secondary);
+}
+
+.otp-step.completed .otp-step-num {
+  background: rgba(137, 202, 217, 0.2);
+  border-color: var(--apex-secondary);
+  color: var(--apex-secondary);
+}
+
+.otp-step-line {
+  width: 34px;
+  height: 1px;
+  background: rgba(137, 202, 217, 0.3);
+}
+
+/* Resumen de correo en Paso 2 */
+.otp-correo-resumen {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.65rem 0.9rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(137, 202, 217, 0.28);
+}
+
+.otp-correo-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.otp-correo-label {
+  font-size: 0.76rem;
+  color: var(--apex-secondary);
+}
+
+.otp-correo-valor {
+  font-size: 0.9rem;
+  color: var(--apex-light);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.otp-aviso {
+  color: rgba(255, 255, 255, 0.76);
+  line-height: 1.45;
+}
+
+/* Campo de código OTP de 6 dígitos */
+.otp-code-input {
+  text-align: center;
+  letter-spacing: 0.45em;
+  font-weight: 700;
+  font-size: 1.25rem !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.otp-code-input::placeholder {
+  letter-spacing: 0.45em;
+}
+
+.recuperar-link-btn {
+  color: var(--apex-secondary);
+  text-decoration: none;
+  font-weight: 500;
+  font-size: 0.88rem;
+}
+
+.recuperar-link-btn:hover:not(:disabled) {
+  color: var(--apex-light);
+  text-decoration: underline;
+}
+
+.recuperar-link-btn:disabled {
+  color: rgba(255, 255, 255, 0.45);
+  text-decoration: none;
+  cursor: not-allowed;
 }
