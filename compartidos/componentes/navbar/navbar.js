@@ -1,9 +1,10 @@
 import { initCarrito, renderizarCarrito } from './carrito.js';
+import { apiFetch, clearSession, getAuthToken, getStoredUser } from '/js/api.js';
 
 // 1. INYECCIÓN DEL COMPONENTE NAVBAR EN EL DOM
 
 const contenedorNavbar = document.getElementById('contenedor-navbar');
-const navbarGuardado = sessionStorage.getItem('apex_navbar_html');
+const navbarGuardado = sessionStorage.getItem('apex_navbar_html_v2');
 
 function montarNavbar(html) {
     if (contenedorNavbar) contenedorNavbar.innerHTML = html;
@@ -20,7 +21,7 @@ fetch('/componentes/navbar/navbar.html')
         return response.text();
     })
     .then(html => {
-        sessionStorage.setItem('apex_navbar_html', html);
+        sessionStorage.setItem('apex_navbar_html_v2', html);
         if (!navbarGuardado) montarNavbar(html);
     })
     .catch(error => console.error('Hubo un problema al inyectar el navbar:', error));
@@ -34,20 +35,14 @@ function initNavbar() {
 
     const SUGERENCIAS = ['Procesador', 'Tarjeta de video', 'Memoria RAM', 'Teclado', 'Mouse', 'Monitor'];
 
-    const CATEGORIAS = {
-        'componentes': 'Componentes',
-        'accesorios-laptop': 'Laptops y accesorios',
-        'perifericos': 'Periféricos'
-    };
-
-    // Cache de productos
+    // Cache de productos desde la API
     let productosCache = null;
 
     async function obtenerProductos() {
         if (productosCache) return productosCache;
         try {
-            const modulo = await import('/catalogo/utils/productos.js');
-            productosCache = modulo.productos;
+            const data = await apiFetch('/productos', { auth: false });
+            productosCache = Array.isArray(data) ? data : [];
         } catch (err) {
             console.error('No se pudieron cargar los productos:', err);
             productosCache = [];
@@ -73,7 +68,7 @@ function initNavbar() {
     // Texto donde se busca (sin la descripción, para evitar resultados irrelevantes)
     // y alias para que "nvidia", "cpu" o "ram" funcionen
     function textoBuscable(p) {
-        let texto = normalizar(`${p.nombre} ${p.marca} ${p.modelo} ${CATEGORIAS[p.categoria] ?? p.categoria}`);
+        let texto = normalizar(`${p.nombre} ${p.marca} ${p.modelo} ${p.categoriaNombre ?? ''} ${p.categoriaGrupo ?? ''}`);
         if (texto.includes('geforce') || texto.includes('rtx')) texto += ' nvidia gpu grafica';
         if (texto.includes('ryzen') || texto.includes('procesador')) texto += ' cpu';
         if (texto.includes('tarjeta de video')) texto += ' gpu grafica';
@@ -126,12 +121,12 @@ function initNavbar() {
             <ul class="list-unstyled search-list mb-0">
                 ${coincidencias.slice(0, 8).map(p => `
                     <li>
-                        <a href="/catalogo/producto/?id=${encodeURIComponent(p.id)}" class="search-item">
+                        <a href="/catalogo/producto/?id=${encodeURIComponent(p.idProducto)}" class="search-item">
                             <span class="search-info">
                                 <span class="search-nombre">${escaparHTML(p.nombre)}</span>
                                 <span class="search-meta">
-                                    ${escaparHTML(p.marca)}
-                                    <span class="search-tag">${escaparHTML(CATEGORIAS[p.categoria] ?? p.categoria)}</span>
+                                    ${escaparHTML(p.marca ?? '')}
+                                    <span class="search-tag">${escaparHTML(p.categoriaNombre || p.categoriaGrupo || '')}</span>
                                 </span>
                             </span>
                             <span class="search-precio">$${Number(p.precio).toLocaleString('es-MX')}</span>
@@ -194,27 +189,26 @@ function initNavbar() {
         const menu = document.getElementById('menuUsuario');
         if (!menu) return;
 
-        const user = JSON.parse(localStorage.getItem('apex_user') || 'null');
+        const token = getAuthToken();
+        const user = getStoredUser();
+        const autenticado = Boolean(token && user);
+        const esAdmin = Boolean(autenticado && user.isAdmin === true);
 
-        // Vista Administrador visible para conectar el formulario de productos
-        const adminItem = `
+        const adminItem = esAdmin ? `
         <li>
             <a class="dropdown-item text-white d-flex align-items-center gap-2" href="/panel_adm/" style="font-size:14px;">
                 <i class="bi bi-person-gear"></i> Vista Administrador
             </a>
         </li>
         <li><hr class="dropdown-divider" style="border-color:#333;"></li>
-    `;
+        ` : '';
 
-        if (!user) {
-            // NO LOGUEADO: Admin + Iniciar Sesión + Crear Cuenta
+        if (!autenticado) {
             menu.innerHTML = `
-            ${adminItem}
             <li><a class="dropdown-item text-white" href="/auth/login/" style="font-size:14px;">Iniciar Sesión</a></li>
             <li><a class="dropdown-item text-white" href="/auth/registro/" style="font-size:14px;">Crear Cuenta</a></li>
         `;
         } else {
-            // LOGUEADO: Admin + Mi Perfil + Cerrar Sesión
             menu.innerHTML = `
             ${adminItem}
             <li><a class="dropdown-item text-white" href="/perfil/" style="font-size:14px;">Mi Perfil</a></li>
@@ -223,21 +217,37 @@ function initNavbar() {
         }
     }
 
+    async function sincronizarSesion() {
+        if (!getAuthToken()) return;
+        try {
+            const usuario = await apiFetch('/auth/me');
+            if (usuario && typeof usuario === 'object') {
+                localStorage.setItem('apex_user', JSON.stringify(usuario));
+                renderizarMenuUsuario();
+            }
+        } catch (error) {
+            if (error.status === 401) {
+                clearSession();
+                renderizarMenuUsuario();
+            }
+        }
+    }
+
     window.logout = function () {
-        localStorage.removeItem('apex_token');
-        localStorage.removeItem('apex_user');
+        clearSession();
         localStorage.removeItem('apex_cart');
 
-            sessionStorage.setItem(
-                "mensajeSesion",
-                "Sesión cerrada correctamente. ¡Te esperamos pronto!"
-             );
+        sessionStorage.setItem(
+            'mensajeSesion',
+            'Sesión cerrada correctamente. ¡Te esperamos pronto!'
+        );
 
         window.location.href = '/';
     };
 
     // Ejecutar al cargar el navbar
     renderizarMenuUsuario();
+    sincronizarSesion();
 
     initCarrito();
     renderizarCarrito();

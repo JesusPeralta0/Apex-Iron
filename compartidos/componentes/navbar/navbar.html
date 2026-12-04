@@ -20,13 +20,13 @@
                         <img src="/res/iconos/usuario.svg" alt="Usuario" width="24" height="24">
                     </a>
                     <ul class="dropdown-menu dropdown-menu-end" id="menuUsuario" aria-labelledby="dropdownPerfil">
-                        <!-- Vista Administrador siempre visible -->
-                        <li>
-                            <a class="dropdown-item" href="/panel_admin/" id="nav-admin">
+                        <!-- Vista Administrador oculta por defecto; navbar.js la muestra solo si isAdmin === true -->
+                        <li class="d-none">
+                            <a class="dropdown-item" href="/panel_adm/" id="nav-admin">
                                 <img src="/res/iconos/usuario.svg" width="16"> Vista Administrador
                             </a>
                         </li>
-                        <li><hr class="dropdown-divider"></li>
+                        <li class="d-none"><hr class="dropdown-divider"></li>
 
                         <!-- Opciones cuando NO hay sesión iniciada -->
                         <li id="opcion-login">
