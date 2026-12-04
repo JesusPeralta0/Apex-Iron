@@ -1,6 +1,6 @@
 const categorias = document.querySelectorAll(".categoria");
 
-function filtrarProductos(categoriaSeleccionada) {
+export function filtrarProductos(categoriaSeleccionada) {
 
     const productos = document.querySelectorAll(".producto-card");
 
