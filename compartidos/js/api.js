@@ -50,7 +50,8 @@ export function getStoredUser() {
  * acepta JWT (`apex_token`) o sesión de usuario (`apex_user`).
  * Con `requireToken: true` exige estrictamente el JWT del backend.
  */
-export function isAuthenticated({ requireToken = false } = {}) {
+export function isAuthenticated({ requireToken = true } = {}) {
+
     const token = getAuthToken();
     if (token) return true;
     if (requireToken) return false;
