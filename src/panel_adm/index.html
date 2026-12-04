@@ -82,25 +82,18 @@
                 <fieldset id="camposProducto" class="col-12 border-0 p-0 m-0">
                     <div class="row g-3">
                         <!-- fila de titulo y categoria -->
+                                                <!-- fila de titulo y categoria -->
                         <div class="col-md-6">
                             <label for="nombre" class="form-label">Título:</label>
                             <input type="text" class="form-control" id="nombre" placeholder="Nombre de producto"
-                                required>
+                                minlength="3" maxlength="150" required>
                             <div class="invalid-feedback">Ingresa el título del producto.</div>
                         </div>
 
                         <div class="col-md-6">
                             <label for="categoria" class="form-label">Categoría:</label>
                             <select class="form-select" id="categoria" required>
-                                <option selected disabled value="">Selecciona una categoría</option>
-                                <option value="Componentes">Componentes</option>
-                                <option value="Almacenamiento">Almacenamiento</option>
-                                <option value="Conectividad">Conectividad</option>
-                                <option value="Accesorios para laptop">Accesorios para laptop</option>
-                                <option value="Laptops">Laptops</option>
-                                <option value="PCs">PCs</option>
-                                <option value="Perifericos">Periféricos</option>
-                                <option value="Audio y video">Audio y video</option>
+                                <option selected disabled value="">Cargando categorías...</option>
                             </select>
                             <div class="invalid-feedback">Selecciona una categoría válida.</div>
                         </div>
@@ -109,30 +102,38 @@
                         <div class="col-md-6">
                             <label for="marca" class="form-label">Marca:</label>
                             <input type="text" class="form-control" id="marca" placeholder="Marca del producto"
-                                required>
+                                maxlength="60" required>
                             <div class="invalid-feedback">Ingresa la marca.</div>
                         </div>
 
                         <div class="col-md-6">
                             <label for="modelo" class="form-label">Modelo:</label>
                             <input type="text" class="form-control" id="modelo" placeholder="Modelo del producto"
-                                required>
+                                maxlength="80" required>
                             <div class="invalid-feedback">Ingresa el modelo.</div>
                         </div>
 
-                        <!-- fila de descripcion y precio -->
+                        <!-- fila de descripcion, precio y stock -->
                         <div class="col-md-6">
                             <label for="descripcion" class="form-label">Descripción:</label>
                             <textarea class="form-control" id="descripcion" name="mensaje" rows="3"
-                                placeholder="Descripción del producto"></textarea>
+                                placeholder="Descripción del producto" required></textarea>
                         </div>
 
-                        <div class="col-md-6">
+                        <div class="col-md-3">
                             <label for="precio" class="form-label">Precio:</label>
-                            <input type="number" step="0.01" min="0" class="form-control" id="precio"
+                            <input type="number" step="0.01" min="0.01" class="form-control" id="precio"
                                 placeholder="0.00" required>
-                            <div class="invalid-feedback">Ingresa el precio.</div>
+                            <div class="invalid-feedback">Ingresa un precio mayor a 0.</div>
                         </div>
+
+                        <div class="col-md-3">
+                            <label for="stock" class="form-label">Stock:</label>
+                            <input type="number" step="1" min="0" class="form-control" id="stock"
+                                placeholder="0" required>
+                            <div class="invalid-feedback">Ingresa el stock disponible.</div>
+                        </div>
+
 
                         <!-- campo de imagenes con vista previa para productos en edicion -->
                         <div class="col-12">
