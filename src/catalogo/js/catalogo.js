@@ -8,6 +8,12 @@ const indicador = document.querySelector('.indicador');
 let categoriaSeleccionada = document.querySelector('.categoria.activa');
 let productosCargados = [];
 
+function escaparHTML(texto) {
+    const div = document.createElement('div');
+    div.textContent = texto ?? '';
+    return div.innerHTML;
+}
+
 function obtenerSlugCategoria(categoriaGrupo = '') {
     const clave = String(categoriaGrupo)
         .trim()
@@ -114,6 +120,7 @@ try {
     let htmlProductos = '';
 
     for (const PRODUCTO of productosCargados) {
+        const id = PRODUCTO.idProducto;
         const imagenesBrutas =
             Array.isArray(PRODUCTO.imagenes) && PRODUCTO.imagenes.length > 0
                 ? PRODUCTO.imagenes
@@ -123,6 +130,7 @@ try {
             imagenesBrutas.map(src => resolverUrlImagen(src));
 
         const agotado = Number(PRODUCTO.stock) <= 0;
+        const nombreSeguro = escaparHTML(PRODUCTO.nombre);
 
         let tarjetaProducto =
             `
@@ -130,20 +138,20 @@ try {
             <div class="card h-100 p-2 border-0">
                 <div class="card-img d-flex ratio ratio-4x3">
 
-                    <div id="galeria-${PRODUCTO.idProducto}" class="carousel slide galeria" data-bs-interval="false" data-bs-touch="false">
+                    <div id="galeria-${id}" class="carousel slide galeria" data-bs-interval="false" data-bs-touch="false">
                         <!-- Puntitos -->
                         <div class="carousel-indicators">
-                            ${imagenes.map((_, i) => `
-                            <button type="button" data-bs-target="#galeria-${PRODUCTO.idProducto}" data-bs-slide-to="${i}"
+                            ${imagenes.length > 1 ? imagenes.map((_, i) => `
+                            <button type="button" data-bs-target="#galeria-${id}" data-bs-slide-to="${i}"
                                 class="bg-apex-primary ${i === 0 ? "active" : ""}" ${i === 0 ? 'aria-current="true"' : ""}
-                                aria-label="Imagen ${i + 1}"></button>`).join('')}
+                                aria-label="Imagen ${i + 1}"></button>`).join('') : ''}
                         </div>
 
                         <!-- Imágenes -->
                         <div class="carousel-inner h-100">
                         ${imagenes.map((src, i) => `
                             <div class="carousel-item h-100 ${i === 0 ? "active" : ""}">
-                            <img class="rounded img-fluid mx-auto d-block" src="${src}" alt="${PRODUCTO.nombre} ${i + 1}" loading="lazy" draggable="false">
+                            <img class="rounded img-fluid mx-auto d-block" src="${escaparHTML(src)}" alt="${nombreSeguro} ${i + 1}" loading="lazy" draggable="false">
                             </div>`).join('')}
                         </div>
                     </div>
@@ -152,19 +160,19 @@ try {
                 
                                <!-- Texto -->
                 <div class="card-body rounded-bottom-3 vidrio rounded-3 p-3 d-flex flex-column">
-                    <h3 class="card-title text-apex-secondary h5 text-center align-content-end titulo-2l">${PRODUCTO.nombre}</h3>
-                    <h4 class="card-subtitle text-apex-accent h6 text-center text-muted">${PRODUCTO.marca ?? ''}</h4>
+                    <h3 class="card-title text-apex-secondary h5 text-center align-content-end titulo-2l">${nombreSeguro}</h3>
+                    <h4 class="card-subtitle text-apex-accent h6 text-center text-muted">${escaparHTML(PRODUCTO.marca ?? '')}</h4>
                     <div class="card-rating-bar d-flex justify-content-center">
                         ${renderizarCalificacionHTML(PRODUCTO.calificacion)}
                     </div>
-                    <p class="card-text text-apex-secondary descripcion-3l">${PRODUCTO.descripcion}</p>
-                    <p class="text-apex-secondary fw-bold text-center mb-3">\$${Number(PRODUCTO.precio).toLocaleString('es-MX')} MXN</p>
+                    <p class="card-text text-apex-secondary descripcion-3l">${escaparHTML(PRODUCTO.descripcion)}</p>
+                    <p class="text-apex-secondary fw-bold text-center mb-3">$${Number(PRODUCTO.precio).toLocaleString('es-MX')} MXN</p>
 
                     <div class="card-btns mt-auto d-flex flex-column gap-2 align-items-center justify-content-center w-100">
-                        <a href="/catalogo/producto/?id=${PRODUCTO.idProducto}" class="btn-apex-secondary text-apex-secondary text-decoration-none text-center w-75">Más información</a>
+                        <a href="/catalogo/producto/?id=${id}" class="btn-apex-secondary text-apex-secondary text-decoration-none text-center w-75">Más información</a>
                         <a href="#"
                            class="btn-apex-primary text-decoration-none text-center w-75 btn-comprar ${agotado ? 'disabled' : ''}"
-                           data-id="${PRODUCTO.idProducto}"
+                           data-id="${id}"
                            ${agotado ? 'aria-disabled="true"' : ''}>
                            ${agotado ? 'Agotado' : 'Comprar'}
                         </a>
