@@ -6,7 +6,6 @@ import {
     isAuthenticated,
     resolverUrlImagen,
 } from '/js/api.js';
-import { productos } from '../../utils/productos.js';
 import { habilitarSwipeGalerias } from '../../utils/galeriaSwipe.js';
 import { renderizarCalificacionHTML } from '../../utils/calificacion.js';
 
@@ -477,36 +476,36 @@ function inicializarSeccionResenas() {
 }
 
 // =========================================================
-// CARGA INICIAL DEL PRODUCTO (localStorage + respaldo API)
+// CARGA INICIAL DEL PRODUCTO DESDE LA API
 // =========================================================
 
 async function cargarProducto() {
-    let encontrado = productos.find((p) => String(p.id) === String(ID));
-
-    // Si no está en productos.js y el ID es numérico, intenta cargarlo del backend
-    if (!encontrado && esIdNumerico) {
-        try {
-            encontrado = await apiFetch(`/productos/${ID.trim()}`, { auth: false });
-        } catch {
-            encontrado = null;
-        }
+    if (!esIdNumerico) {
+        renderProducto(null);
+        return;
     }
 
-    renderProducto(encontrado);
+    try {
+        const encontrado = await apiFetch(`/productos/${ID.trim()}`, { auth: false });
+        renderProducto(encontrado);
+    } catch {
+        renderProducto(null);
+    }
 }
 
 cargarProducto();
 
 document.getElementById('btn-comprar')?.addEventListener('click', (e) => {
-    e.preventDefault(); // Evita que el href="#" brinque la página hacia arriba
+    e.preventDefault();
     if (!productoActual) return;
     if (typeof productoActual.stock === 'number' && productoActual.stock <= 0) return;
 
     if (typeof window.agregarAlCarrito === 'function') {
         window.agregarAlCarrito({
-            id: productoActual.idProducto ?? productoActual.id,
+            id: Number(productoActual.idProducto),
             nombre: productoActual.nombre,
-            precio: productoActual.precio,
+            precio: Number(productoActual.precio),
+            stock: Number(productoActual.stock),
             imagen: resolverUrlImagen(productoActual.imagenes?.[0]),
         });
     }

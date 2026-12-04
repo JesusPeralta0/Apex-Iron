@@ -132,7 +132,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
-    // convierto los archivos elegidos a base64 para guardarlos en localstorage sin backend se cambia a cargar categorias en select
+    // cargo las categorias disponibles desde la API en el select
     async function cargarCategoriasEnSelect() {
         try {
             const categorias = await obtenerCategoriasController();

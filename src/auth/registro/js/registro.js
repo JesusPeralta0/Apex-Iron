@@ -9,8 +9,10 @@ if (formRegistro) {
     const apellidoEl = document.getElementById('apellido');
     const emailEl = document.getElementById('email');
     const telEl = document.getElementById('telefono');
+    const direccionEl = document.getElementById('direccion');
     const passEl = document.getElementById('pass');
     const pass2El = document.getElementById('pass2');
+    const btnSubmit = formRegistro.querySelector('button[type="submit"]');
 
     function mostrarErrorCampo(input, mensaje) {
         const errorEl = document.getElementById(`e-${input.id}`);
@@ -30,13 +32,17 @@ if (formRegistro) {
         switch (input.id) {
             case 'nombre':
             case 'apellido':
-                if (!valor) mensaje = 'Requerido';
+                if (!valor) {
+                    mensaje = 'Requerido';
+                } else if (valor.length > 45) {
+                    mensaje = 'Máximo 45 caracteres';
+                }
                 break;
 
             case 'email':
                 if (!valor) {
                     mensaje = 'Ingresa tu correo electrónico';
-                } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(valor)) {
+                } else if (valor.length > 100 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(valor)) {
                     mensaje = 'Ingresa un correo electrónico válido';
                 }
                 break;
@@ -49,13 +55,20 @@ if (formRegistro) {
                 break;
             }
 
+            case 'direccion':
+                if (!valor) {
+                    mensaje = 'Ingresa tu dirección de entrega';
+                } else if (valor.length > 255) {
+                    mensaje = 'Máximo 255 caracteres';
+                }
+                break;
+
             case 'pass': {
-                // Mínimo 8 caracteres, al menos una letra y un número; permite símbolos, sin espacios
                 if (!input.value) {
                     mensaje = 'Ingresa una contraseña';
                 } else if (/\s/.test(input.value)) {
                     mensaje = 'La contraseña no puede contener espacios';
-                } else if (!/^(?=.*[A-Za-z])(?=.*\d)\S{8,}$/.test(input.value)) {
+                } else if (!/^(?=.*[A-Za-z])(?=.*\d)\S{8,255}$/.test(input.value)) {
                     mensaje = 'Mínimo 8 caracteres, con letra y número';
                 }
                 break;
@@ -79,7 +92,6 @@ if (formRegistro) {
             input.dataset.touched = 'true';
             validarCampoRegistro(input);
 
-            // Si cambia "pass" y el usuario ya tocó "pass2", revalida coincidencia
             if (input.id === 'pass' && pass2El.dataset.touched === 'true') {
                 validarCampoRegistro(pass2El);
             }
@@ -96,7 +108,7 @@ if (formRegistro) {
         });
     });
 
-    formRegistro.addEventListener('submit', (e) => {
+    formRegistro.addEventListener('submit', async (e) => {
         e.preventDefault();
 
         let todoValido = true;
@@ -115,43 +127,79 @@ if (formRegistro) {
 
         const nombre = nombreEl.value.trim();
         const apellido = apellidoEl.value.trim();
-        const email = emailEl.value.trim();
+        const correo = emailEl.value.trim();
         const telefono = telEl.value.replace(/\D/g, '');
-        const pass = passEl.value;
+        const direccion = direccionEl.value.trim();
+        const contrasena = passEl.value;
 
-        // Verificar si el usuario ya existe en la base de datos
-        async function registrarUsuario() {
-            const response = await apiFetch('/auth/register', {
+        if (btnSubmit) {
+            btnSubmit.disabled = true;
+            btnSubmit.textContent = 'Creando cuenta...';
+        }
+
+        try {
+            const data = await apiFetch('/auth/register', {
                 method: 'POST',
-                body: JSON.stringify({
+                auth: false,
+                body: {
                     nombre,
                     apellido,
-                    correo: email,
-                    contrasena: pass,
+                    correo,
+                    contrasena,
                     telefono,
-                    direccion: 'Cambiar en el perfil'
-                })
+                    direccion,
+                },
             });
-            const data = await response;
 
             localStorage.setItem('apex_token', data.token);
             localStorage.setItem('apex_user', JSON.stringify(data.usuario));
-            console.log(data);
+            sessionStorage.setItem(
+                'mensajeSesion',
+                '¡Cuenta creada! Bienvenido a Apex Iron.'
+            );
 
             if (typeof Swal !== 'undefined') {
-                Swal.fire({
+                await Swal.fire({
                     icon: 'success',
                     title: '¡Cuenta creada!',
-                    text: 'Tu registro fue exitoso. Ahora puedes iniciar sesión.',
+                    text: 'Tu registro fue exitoso.',
                     timer: 1800,
-                    showConfirmButton: false
-                }).then(() => {
-                    window.location.href = '../login/';
+                    showConfirmButton: false,
                 });
-            } else {
-                window.location.href = '../login/';
+            }
+
+            window.location.href = '/';
+        } catch (error) {
+            if (error.status === 409) {
+                mostrarErrorCampo(emailEl, error.message || 'Este correo ya está registrado');
+                emailEl.focus();
+            } else if (error.status === 400 && error.errors) {
+                const mapaCampos = {
+                    nombre: nombreEl,
+                    apellido: apellidoEl,
+                    correo: emailEl,
+                    telefono: telEl,
+                    direccion: direccionEl,
+                    contrasena: passEl,
+                };
+                Object.entries(error.errors).forEach(([campo, msg]) => {
+                    if (mapaCampos[campo]) {
+                        mostrarErrorCampo(mapaCampos[campo], msg);
+                    }
+                });
+                formRegistro.querySelector('.is-invalid')?.focus();
+            } else if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'No se pudo completar el registro',
+                    text: error.message || 'Intenta de nuevo en unos momentos.',
+                });
+            }
+        } finally {
+            if (btnSubmit) {
+                btnSubmit.disabled = false;
+                btnSubmit.textContent = 'Crear Cuenta';
             }
         }
-        registrarUsuario();
     });
 }
