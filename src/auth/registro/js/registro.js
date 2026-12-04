@@ -1,4 +1,5 @@
 import { Swal } from '/js/vendor.js';
+import { apiFetch } from '/js/api.js';
 
 const formRegistro = document.getElementById('formRegistro');
 
@@ -118,31 +119,39 @@ if (formRegistro) {
         const telefono = telEl.value.replace(/\D/g, '');
         const pass = passEl.value;
 
-        // Verificar si el usuario ya existe en localStorage
-        const usuarios = JSON.parse(localStorage.getItem('apex_usuarios') || '[]');
-        if (usuarios.find(u => (u.email || '').toLowerCase() === email.toLowerCase())) {
-            mostrarErrorCampo(emailEl, 'Este correo ya está registrado');
-            emailEl.focus();
-            return;
-        }
-
-        // Guardar el nuevo usuario como cliente
-        usuarios.push({ nombre, apellido, telefono, email, pass, rol: 'cliente' });
-        localStorage.setItem('apex_usuarios', JSON.stringify(usuarios));
-
-        // Mostrar alerta de éxito y redirigir al Login
-        if (typeof Swal !== 'undefined') {
-            Swal.fire({
-                icon: 'success',
-                title: '¡Cuenta creada!',
-                text: 'Tu registro fue exitoso. Ahora puedes iniciar sesión.',
-                timer: 1800,
-                showConfirmButton: false
-            }).then(() => {
-                window.location.href = '../login/';
+        // Verificar si el usuario ya existe en la base de datos
+        async function registrarUsuario() {
+            const response = await apiFetch('/auth/register', {
+                method: 'POST',
+                body: JSON.stringify({
+                    nombre,
+                    apellido,
+                    correo: email,
+                    contrasena: pass,
+                    telefono,
+                    direccion: 'Cambiar en el perfil'
+                })
             });
-        } else {
-            window.location.href = '../login/';
+            const data = await response;
+
+            localStorage.setItem('apex_token', data.token);
+            localStorage.setItem('apex_user', JSON.stringify(data.usuario));
+            console.log(data);
+
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    icon: 'success',
+                    title: '¡Cuenta creada!',
+                    text: 'Tu registro fue exitoso. Ahora puedes iniciar sesión.',
+                    timer: 1800,
+                    showConfirmButton: false
+                }).then(() => {
+                    window.location.href = '../login/';
+                });
+            } else {
+                window.location.href = '../login/';
+            }
         }
+        registrarUsuario();
     });
 }
