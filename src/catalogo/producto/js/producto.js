@@ -1,4 +1,13 @@
-import { productos } from '../../utils/productos.js';
+import { Swal } from '/js/vendor.js';
+import {
+    apiFetch,
+    getAuthToken,
+    getStoredUser,
+    isAuthenticated,
+    resolverUrlImagen,
+} from '/js/api.js';
+import { habilitarSwipeGalerias } from '../../utils/galeriaSwipe.js';
+import { renderizarCalificacionHTML } from '../../utils/calificacion.js';
 
 const params = new URLSearchParams(window.location.search);
 const ID = params.get('id');
@@ -33,4 +42,383 @@ function renderProducto(producto) {
     </div>`).join('');
 }
 
-renderProducto(PRODUCTO);
+// =========================================================
+// OPINIONES Y RESEÑAS (/api/productos/{idProducto}/resenas)
+// =========================================================
+
+function renderPanelFormularioResena() {
+    const panelEl = document.getElementById('resena-panel-auth');
+    if (!panelEl) return;
+
+    if (!isAuthenticated()) {
+        panelEl.innerHTML = `
+            <h3 class="resena-form-title mb-2">
+                <i class="fa-solid fa-lock me-2 resenas-accent-icon" aria-hidden="true"></i>
+                Comparte tu opinión
+            </h3>
+            <p class="resena-auth-cta mb-4">
+                Inicia sesión o crea tu cuenta en <strong>Apex-Iron</strong> para calificar este producto y ayudar a otros compradores.
+            </p>
+            <div class="resena-auth-cta-actions d-flex flex-wrap gap-2">
+                <a href="/auth/login/" class="btn-apex-primary text-decoration-none text-center flex-grow-1">
+                    Iniciar Sesión
+                </a>
+                <a href="/auth/registro/" class="btn-apex-secondary text-decoration-none text-center flex-grow-1">
+                    Crear Cuenta
+                </a>
+            </div>
+        `;
+        return;
+    }
+
+    panelEl.innerHTML = `
+        <h3 class="resena-form-title mb-3">Escribe tu opinión</h3>
+        <form id="formResena" novalidate>
+            <div class="mb-3">
+                <label class="form-label d-block mb-1">Tu calificación</label>
+                <div class="d-flex align-items-center flex-wrap gap-2">
+                    <div id="resenaStarPicker" class="resena-star-picker" role="radiogroup" aria-label="Selecciona una calificación de 1 a 5 estrellas">
+                        ${[1, 2, 3, 4, 5].map((n) => `
+                            <button type="button" class="resena-star-btn" data-valor="${n}"
+                                role="radio" aria-checked="false" aria-label="${n} estrella${n > 1 ? 's' : ''}">
+                                <i class="fa-solid fa-star" aria-hidden="true"></i>
+                            </button>
+                        `).join('')}
+                    </div>
+                    <span id="resenaRatingLabel" class="resena-rating-label">Selecciona de 1 a 5 estrellas</span>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <div class="d-flex justify-content-between align-items-baseline mb-1">
+                    <label for="resenaComentario" class="form-label mb-0">Comentario</label>
+                    <span id="resenaCharCount" class="resena-char-count">0 / 1000</span>
+                </div>
+                <textarea
+                    id="resenaComentario"
+                    class="form-control"
+                    rows="4"
+                    minlength="3"
+                    maxlength="1000"
+                    placeholder="Cuéntanos qué te pareció el rendimiento, calidad o compatibilidad..."
+                    required></textarea>
+            </div>
+
+            <small id="resenaError" class="text-danger d-none d-block mb-3"></small>
+
+            <button type="submit" id="btnPublicarResena" class="btn-apex-primary resena-submit-btn w-100">
+                Publicar opinión
+            </button>
+        </form>
+    `;
+
+    enlazarEventosFormularioResena();
+}
+
+function enlazarEventosFormularioResena() {
+    const form = document.getElementById('formResena');
+    const picker = document.getElementById('resenaStarPicker');
+    const ratingLabel = document.getElementById('resenaRatingLabel');
+    const comentarioEl = document.getElementById('resenaComentario');
+    const charCountEl = document.getElementById('resenaCharCount');
+    const errorEl = document.getElementById('resenaError');
+    const btnPublicar = document.getElementById('btnPublicarResena');
+
+    if (!form || !picker) return;
+
+    const botones = Array.from(picker.querySelectorAll('.resena-star-btn'));
+    let calificacionElegida = 0;
+
+    function pintarEstrellas(hasta, claseHover = false) {
+        botones.forEach((btn) => {
+            const v = Number(btn.dataset.valor);
+            if (claseHover) {
+                btn.classList.toggle('is-hovered', v <= hasta);
+            } else {
+                btn.classList.toggle('is-active', v <= hasta);
+                btn.setAttribute('aria-checked', String(v === hasta));
+            }
+        });
+    }
+
+    function mostrarError(mensaje = '') {
+        errorEl.textContent = mensaje;
+        errorEl.classList.toggle('d-none', !mensaje);
+    }
+
+    botones.forEach((btn) => {
+        const valor = Number(btn.dataset.valor);
+
+        btn.addEventListener('mouseenter', () => {
+            pintarEstrellas(valor, true);
+            ratingLabel.textContent = ETIQUETAS_ESTRELLAS[valor];
+        });
+
+        btn.addEventListener('click', () => {
+            calificacionElegida = valor;
+            pintarEstrellas(calificacionElegida, false);
+            ratingLabel.textContent = ETIQUETAS_ESTRELLAS[calificacionElegida];
+            mostrarError('');
+        });
+    });
+
+    picker.addEventListener('mouseleave', () => {
+        pintarEstrellas(0, true);
+        ratingLabel.textContent = calificacionElegida
+            ? ETIQUETAS_ESTRELLAS[calificacionElegida]
+            : 'Selecciona de 1 a 5 estrellas';
+    });
+
+    comentarioEl?.addEventListener('input', () => {
+        const largo = comentarioEl.value.length;
+        charCountEl.textContent = `${largo} / 1000`;
+        mostrarError('');
+    });
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        mostrarError('');
+
+        const comentario = comentarioEl.value.trim();
+
+        if (calificacionElegida < 1 || calificacionElegida > 5) {
+            mostrarError('Por favor selecciona una calificación de 1 a 5 estrellas.');
+            return;
+        }
+
+        if (comentario.length < 3 || comentario.length > 1000) {
+            mostrarError('Tu comentario debe tener entre 3 y 1000 caracteres.');
+            comentarioEl.focus();
+            return;
+        }
+
+        // Si el catálogo aún corre en modo localStorage (ID texto) o sin JWT del backend
+        if (!idProductoApi || !getAuthToken()) {
+            Swal.fire({
+                icon: 'info',
+                title: 'Disponible con sesión del servidor',
+                text: 'Para guardar opiniones en la base de datos necesitas iniciar sesión con el backend activo y consultar un producto desde la API.',
+                background: '#0d1333',
+                color: '#ffffff',
+                confirmButtonColor: '#2515cc',
+            });
+            return;
+        }
+
+        btnPublicar.disabled = true;
+        btnPublicar.innerHTML = `<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Publicando...`;
+
+        try {
+            await apiFetch(`/productos/${idProductoApi}/resenas`, {
+                method: 'POST',
+                body: {
+                    calificacion: calificacionElegida,
+                    comentario,
+                },
+            });
+
+            calificacionElegida = 0;
+            pintarEstrellas(0, false);
+            ratingLabel.textContent = 'Selecciona de 1 a 5 estrellas';
+            comentarioEl.value = '';
+            charCountEl.textContent = '0 / 1000';
+
+            Swal.fire({
+                toast: true,
+                position: 'bottom',
+                icon: 'success',
+                title: '¡Gracias por compartir tu opinión!',
+                showConfirmButton: false,
+                timer: 2200,
+                background: '#0d1333',
+                color: '#ffffff',
+            });
+
+            await cargarResenasYActualizarPromedio();
+        } catch (error) {
+            const msgCampo = error?.errors?.comentario || error?.errors?.calificacion;
+            mostrarError(msgCampo || error?.message || 'No se pudo publicar tu opinión.');
+        } finally {
+            btnPublicar.disabled = false;
+            btnPublicar.textContent = 'Publicar opinión';
+        }
+    });
+}
+
+function renderListaResenas(resenas) {
+    const listaEl = document.getElementById('lista-resenas');
+    const contadorEl = document.getElementById('resenas-contador');
+    if (!listaEl) return;
+
+    const total = Array.isArray(resenas) ? resenas.length : 0;
+    if (contadorEl) {
+        contadorEl.textContent = total === 0
+            ? 'Aún no hay opiniones registradas para este producto'
+            : `${total} ${total === 1 ? 'opinión verificada' : 'opiniones verificadas'} de clientes de Apex-Iron`;
+    }
+
+    if (total === 0) {
+        listaEl.innerHTML = `
+            <div class="resenas-estado text-center">
+                <i class="fa-regular fa-comments fs-3 d-block mb-2 resenas-accent-icon" aria-hidden="true"></i>
+                <p class="mb-0">Aún no hay opiniones para este producto. ¡Sé el primero en compartir tu experiencia!</p>
+            </div>
+        `;
+        return;
+    }
+
+    const usuario = getStoredUser();
+    const tieneToken = Boolean(getAuthToken());
+
+    listaEl.innerHTML = resenas.map((r) => {
+        const esAutor = Boolean(usuario?.id && Number(usuario.id) === Number(r.usuarioId));
+        const esAdmin = Boolean(usuario?.isAdmin === true);
+        const puedeEliminar = tieneToken && (esAutor || esAdmin);
+
+        return `
+            <article class="resena-card" data-resena-id="${escaparHTML(r.idResena)}">
+                <div class="d-flex align-items-start justify-content-between gap-3 mb-2">
+                    <div class="d-flex align-items-center gap-3 min-w-0">
+                        <div class="resena-avatar" aria-hidden="true">${escaparHTML(obtenerIniciales(r.nombreUsuario))}</div>
+                        <div class="min-w-0">
+                            <div class="resena-autor text-truncate">${escaparHTML(r.nombreUsuario || 'Usuario Apex-Iron')}</div>
+                            <div class="d-flex align-items-center flex-wrap gap-2 mt-1">
+                                <span class="resena-estrellas" aria-label="Calificación: ${escaparHTML(r.calificacion)} de 5">
+                                    ${renderEstrellasFijas(r.calificacion)}
+                                </span>
+                                <span class="resena-fecha">${escaparHTML(formatearFecha(r.fechaCreacion))}</span>
+                            </div>
+                        </div>
+                    </div>
+                    ${puedeEliminar ? `
+                        <button type="button" class="btn-eliminar-resena" data-id="${escaparHTML(r.idResena)}" title="Eliminar opinión">
+                            <i class="fa-solid fa-trash-can me-1" aria-hidden="true"></i>Eliminar
+                        </button>
+                    ` : ''}
+                </div>
+                <p class="resena-texto mb-0 mt-2">${escaparHTML(r.comentario)}</p>
+            </article>
+        `;
+    }).join('');
+}
+
+async function cargarResenasYActualizarPromedio() {
+    if (!idProductoApi) {
+        renderListaResenas([]);
+        return;
+    }
+
+    try {
+        const resenas = await apiFetch(`/productos/${idProductoApi}/resenas`, { auth: false });
+        renderListaResenas(Array.isArray(resenas) ? resenas : []);
+
+        // Actualiza el promedio en pantalla (calculado por el backend)
+        try {
+            const productoActualizado = await apiFetch(`/productos/${idProductoApi}`, { auth: false });
+            if (productoActualizado) {
+                productoActual.calificacion = productoActualizado.calificacion;
+                actualizarCalificacionVisual(productoActual.calificacion);
+            }
+        } catch {
+            // Si no se pudo refrescar el producto, conserva la calificación actual
+        }
+    } catch {
+        // Si el backend no está activo en local, muestra estado limpio sin romper la vista
+        renderListaResenas([]);
+    }
+}
+
+function inicializarSeccionResenas() {
+    renderPanelFormularioResena();
+    cargarResenasYActualizarPromedio();
+
+    const listaEl = document.getElementById('lista-resenas');
+    if (listaEl && !listaEl.dataset.boundDelete) {
+        listaEl.dataset.boundDelete = 'true';
+        listaEl.addEventListener('click', async (e) => {
+            const btnEliminar = e.target.closest('.btn-eliminar-resena');
+            if (!btnEliminar || !idProductoApi) return;
+
+            const idResena = btnEliminar.dataset.id;
+            const confirmacion = await Swal.fire({
+                icon: 'warning',
+                title: '¿Eliminar opinión?',
+                text: 'Esta acción no se puede deshacer y recalculará la calificación del producto.',
+                showCancelButton: true,
+                confirmButtonText: 'Sí, eliminar',
+                cancelButtonText: 'Cancelar',
+                confirmButtonColor: '#dc3545',
+                cancelButtonColor: '#495057',
+                background: '#0d1333',
+                color: '#ffffff',
+            });
+
+            if (!confirmacion.isConfirmed) return;
+
+            try {
+                await apiFetch(`/productos/${idProductoApi}/resenas/${idResena}`, {
+                    method: 'DELETE',
+                });
+
+                Swal.fire({
+                    toast: true,
+                    position: 'bottom',
+                    icon: 'success',
+                    title: 'Opinión eliminada',
+                    showConfirmButton: false,
+                    timer: 1800,
+                    background: '#0d1333',
+                    color: '#ffffff',
+                });
+
+                await cargarResenasYActualizarPromedio();
+            } catch (error) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'No se pudo eliminar',
+                    text: error?.message || 'Ocurrió un error al eliminar la opinión.',
+                    background: '#0d1333',
+                    color: '#ffffff',
+                    confirmButtonColor: '#2515cc',
+                });
+            }
+        });
+    }
+}
+// =========================================================
+// CARGA INICIAL DEL PRODUCTO DESDE LA API
+// =========================================================
+
+async function cargarProducto() {
+    if (!esIdNumerico) {
+        renderProducto(null);
+        return;
+    }
+
+    try {
+        const encontrado = await apiFetch(`/productos/${ID.trim()}`, { auth: false });
+        renderProducto(encontrado);
+    } catch {
+        renderProducto(null);
+    }
+}
+
+
+cargarProducto();
+
+document.getElementById('btn-comprar')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    if (!productoActual) return;
+    if (typeof productoActual.stock === 'number' && productoActual.stock <= 0) return;
+
+    if (typeof window.agregarAlCarrito === 'function') {
+        window.agregarAlCarrito({
+            id: Number(productoActual.idProducto),
+            nombre: productoActual.nombre,
+            precio: Number(productoActual.precio),
+            stock: Number(productoActual.stock),
+            imagen: resolverUrlImagen(productoActual.imagenes?.[0]),
+        });
+    }
+});
+
