@@ -28,12 +28,12 @@
                 <div class="row g-2 mb-3">
                     <div class="col-6">
                         <label for="nombre" class="form-label">Nombre</label>
-                        <input id="nombre" name="nombre" class="form-control" placeholder="Ej: Juan" required>
+                        <input id="nombre" name="nombre" class="form-control" placeholder="Ej: Juan" maxlength="45" required>
                         <small class="text-danger d-none" id="e-nombre">Requerido</small>
                     </div>
                     <div class="col-6">
                         <label for="apellido" class="form-label">Apellido</label>
-                        <input id="apellido" name="apellido" class="form-control" placeholder="Ej: Pérez" required>
+                        <input id="apellido" name="apellido" class="form-control" placeholder="Ej: Pérez" maxlength="45" required>
                         <small class="text-danger d-none" id="e-apellido">Requerido</small>
                     </div>
                 </div>
@@ -41,7 +41,7 @@
                 <div class="mb-3">
                     <label for="email" class="form-label">Correo electrónico</label>
                     <input id="email" name="email" type="email" class="form-control" placeholder="tu@correo.com"
-                        required>
+                        maxlength="100" required>
                     <small class="text-danger d-none" id="e-email">Ingresa un correo válido</small>
                 </div>
 
@@ -51,6 +51,13 @@
                         maxlength="10" required>
                     <small class="text-danger d-none" id="e-telefono">Ingresa un número de teléfono válido de 10
                         dígitos</small>
+                </div>
+
+                <div class="mb-3">
+                    <label for="direccion" class="form-label">Dirección de entrega</label>
+                    <input id="direccion" name="direccion" type="text" class="form-control"
+                        placeholder="Calle, número, colonia, ciudad" maxlength="255" required>
+                    <small class="text-danger d-none" id="e-direccion">Ingresa tu dirección de entrega</small>
                 </div>
 
                 <div class="mb-3">

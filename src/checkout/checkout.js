@@ -271,7 +271,7 @@ function configurarFormulario() {
         btnConfirmar.disabled = true;
         btnConfirmar.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>Procesando pago...`;
 
-               try {
+        try {
             const nombreEnvio = inputNombre.value.trim();
             const totalEstimado = carrito.reduce((acc, item) => acc + (item.precio * item.cantidad), 0);
             const ficha = esTarjeta ? null : generarFichaPago(metodo, totalEstimado);
