@@ -3,11 +3,32 @@ import {
     actualizarProductoController,
     eliminarProductoController,
     obtenerProductosController,
-    normalizarCategoria
-} from "./productoController.js";
+    obtenerCategoriasController,
+    subirImagenesController,
+    validarProductoJSON,
+} from './productoController.js';
+import { apiFetch, getAuthToken, resolverUrlImagen } from '/js/api.js';
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+    const token = getAuthToken();
+    if (!token) {
+        window.location.href = '/auth/login/';
+        return;
+    }
+
+    try {
+        const me = await apiFetch('/auth/me', { handleUnauthorized: true });
+        if (!me?.isAdmin) {
+            window.location.href = '/';
+            return;
+        }
+    } catch {
+        window.location.href = '/auth/login/';
+        return;
+    }
+
     const formulario = document.querySelector('#formCrearProducto');
+
     const subtituloFormulario = document.querySelector('#subtituloFormulario');
     const tabCrear = document.querySelector('#tabCrear');
     const tabModificar = document.querySelector('#tabModificar');
@@ -27,6 +48,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const inputModelo = document.querySelector('#modelo');
     const inputDescripcion = document.querySelector('#descripcion');
     const inputPrecio = document.querySelector('#precio');
+    const inputStock = document.querySelector('#stock');
     const labelImagenes = document.querySelector('#labelImagenes');
     const inputImagenes = document.querySelector('#formFileMultiple');
     const contenedorImagenesActuales = document.querySelector('#contenedorImagenesActuales');
@@ -53,7 +75,10 @@ document.addEventListener('DOMContentLoaded', () => {
     let temporizadorAlerta;
     let modoActual = 'crear';
     let idProductoSeleccionado = null;
+    let calificacionProductoSeleccionado = null;
+    let nombreProductoSeleccionado = '';
     let imagenesActuales = [];
+    let productosCache = [];
     let resultadosFiltrados = [];
     let indiceResultadoActivo = -1;
 
@@ -83,16 +108,16 @@ document.addEventListener('DOMContentLoaded', () => {
         const claseBootstrap = tipo === 'exito' ? 'alert-success' : 'alert-danger';
 
         contenedorNotificaciones.innerHTML = `
-            <div class="alert ${claseBootstrap} apex-alert ${claseTipo}" role="alert">
-                <div class="apex-alert-header">
-                    <span>${icono}${titulo}</span>
-                    <button type="button" class="btn-close apex-alert-close" aria-label="Cerrar"></button>
-                </div>
-                <div class="apex-alert-body">
-                    ${contenidoHTML}
-                </div>
+        <div class="alert ${claseBootstrap} apex-alert ${claseTipo}" role="alert">
+            <div class="apex-alert-header">
+                <span>${icono}${titulo}</span>
+                <button type="button" class="btn-close apex-alert-close" aria-label="Cerrar"></button>
             </div>
-        `;
+            <div class="apex-alert-body">
+                ${contenidoHTML}
+            </div>
+        </div>
+    `;
 
         const btnCerrar = contenedorNotificaciones.querySelector('.apex-alert-close');
         btnCerrar.addEventListener('click', () => {
@@ -107,20 +132,41 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // convierto los archivos elegidos a base64 para guardarlos en localstorage sin backend
-    function convertirArchivosABase64(fileList) {
-        const archivos = Array.from(fileList);
-
-        const promesas = archivos.map(archivo => {
-            return new Promise((resolve, reject) => {
-                const lector = new FileReader();
-                lector.onload = () => resolve(lector.result);
-                lector.onerror = (error) => reject(error);
-                lector.readAsDataURL(archivo);
+    // convierto los archivos elegidos a base64 para guardarlos en localstorage sin backend se cambia a cargar categorias en select
+    async function cargarCategoriasEnSelect() {
+        try {
+            const categorias = await obtenerCategoriasController();
+            selectCategoria.innerHTML = `
+            <option selected disabled value="">Selecciona una categoría</option>
+            ${categorias.map((cat) => `
+                <option value="${cat.idCategoria}">
+                    ${escaparHTML(cat.categoria)} - ${escaparHTML(cat.nombre)}
+                </option>
+            `).join('')}
+        `;
+        } catch (error) {
+            selectCategoria.innerHTML = '<option selected disabled value="">Error al cargar categorías</option>';
+            mostrarNotificacion({
+                tipo: 'error',
+                titulo: 'Error al cargar categorías',
+                contenidoHTML: escaparHTML(error.message || 'No se pudieron obtener las categorías del servidor.'),
+                autoCerrar: false,
             });
-        });
+        }
+    }
 
-        return Promise.all(promesas);
+    async function recargarProductosCache() {
+        try {
+            productosCache = await obtenerProductosController();
+        } catch (error) {
+            productosCache = [];
+            mostrarNotificacion({
+                tipo: 'error',
+                titulo: 'Error al cargar productos',
+                contenidoHTML: escaparHTML(error.message || 'No se pudo consultar el catálogo.'),
+                autoCerrar: false,
+            });
+        }
     }
 
     // pinto las miniaturas de las imagenes que ya tiene el producto seleccionado
@@ -135,19 +181,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
         contenedorImagenesActuales.classList.remove('d-none');
         listaImagenesActuales.innerHTML = imagenesActuales.map((src, indice) => `
-            <div class="admin-image-card">
-                <img src="${escaparHTML(src)}" alt="Imagen actual ${indice + 1}">
-                <button type="button" class="admin-image-remove" data-indice="${indice}"
-                    aria-label="Quitar imagen ${indice + 1}" title="Quitar imagen">
-                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-                </button>
-            </div>
-        `).join('');
+        <div class="admin-image-card">
+            <img src="${escaparHTML(resolverUrlImagen(src))}" alt="Imagen actual ${indice + 1}">
+            <button type="button" class="admin-image-remove" data-indice="${indice}"
+                aria-label="Quitar imagen ${indice + 1}" title="Quitar imagen">
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
+        </div>
+    `).join('');
     }
 
     // limpio el estado de seleccion en el modo modificar y bloqueo los campos
     function limpiarSeleccionProducto() {
         idProductoSeleccionado = null;
+        calificacionProductoSeleccionado = null;
+        nombreProductoSeleccionado = '';
         imagenesActuales = [];
         formulario.reset();
 
@@ -183,23 +231,25 @@ document.addEventListener('DOMContentLoaded', () => {
         indiceResultadoActivo = -1;
     }
 
-    // cargo todos los datos del producto elegido dentro de los campos del formulario
     function seleccionarProductoParaEditar(producto) {
         if (!producto) return;
 
-        idProductoSeleccionado = producto.id;
+        idProductoSeleccionado = Number(producto.idProducto);
+        calificacionProductoSeleccionado = producto.calificacion ?? null;
+        nombreProductoSeleccionado = producto.nombre ?? '';
         imagenesActuales = Array.isArray(producto.imagenes) ? [...producto.imagenes] : [];
 
         if (camposProducto) camposProducto.disabled = false;
         inputNombre.value = producto.nombre ?? '';
-        selectCategoria.value = normalizarCategoria(producto.categoria) || '';
+        selectCategoria.value = String(producto.categoriaId ?? '');
         inputMarca.value = producto.marca ?? '';
         inputModelo.value = producto.modelo ?? '';
         inputDescripcion.value = producto.descripcion ?? '';
         inputPrecio.value = producto.precio ?? '';
+        if (inputStock) inputStock.value = producto.stock ?? 0;
         if (inputImagenes) inputImagenes.value = '';
 
-        if (productoSeleccionadoId) productoSeleccionadoId.textContent = producto.id;
+        if (productoSeleccionadoId) productoSeleccionadoId.textContent = `#${producto.idProducto}`;
         if (productoSeleccionadoNombre) productoSeleccionadoNombre.textContent = producto.nombre;
         if (productoSeleccionadoInfo) productoSeleccionadoInfo.classList.remove('d-none');
         if (avisoSeleccionar) avisoSeleccionar.classList.add('d-none');
@@ -215,9 +265,8 @@ document.addEventListener('DOMContentLoaded', () => {
         cerrarDropdownBuscador();
     }
 
-    // filtro los productos actuales del catalogo segun lo que escribo en la barra
     function buscarProductos(consulta) {
-        const lista = obtenerProductosController();
+        const lista = productosCache;
         const textoLimpio = normalizarTexto(consulta).trim();
 
         if (!textoLimpio) {
@@ -225,16 +274,14 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const palabras = textoLimpio.split(/\s+/).filter(Boolean);
-        return lista.filter(producto => {
-            const categoriaLegible = normalizarCategoria(producto.categoria) || producto.categoria;
+        return lista.filter((producto) => {
             const textoCompleto = normalizarTexto(
-                `${producto.id} ${producto.nombre} ${producto.marca} ${producto.modelo} ${producto.categoria} ${categoriaLegible}`
+                `${producto.idProducto} ${producto.nombre} ${producto.marca} ${producto.modelo} ${producto.categoriaNombre ?? ''} ${producto.categoriaGrupo ?? ''}`
             );
-            return palabras.every(palabra => textoCompleto.includes(palabra));
+            return palabras.every((palabra) => textoCompleto.includes(palabra));
         });
     }
 
-    // muestro los productos encontrados debajo de la barra de busqueda
     function renderizarResultadosBuscador(consulta = '') {
         if (!resultadosBuscador || !buscadorProducto) return;
 
@@ -260,20 +307,20 @@ document.addEventListener('DOMContentLoaded', () => {
             <div class="admin-search-count">${etiquetaTotal}</div>
             ${resultadosFiltrados.map((producto, indice) => {
                 const imagenPrincipal = Array.isArray(producto.imagenes) && producto.imagenes[0]
-                    ? `<img class="admin-search-thumb" src="${escaparHTML(producto.imagenes[0])}" alt="${escaparHTML(producto.nombre)}">`
-                    : `<span class="admin-search-thumb-placeholder"><i class="fa-solid fa-box" aria-hidden="true"></i></span>`;
-                const categoriaTexto = normalizarCategoria(producto.categoria) || producto.categoria;
+                    ? `<img class="admin-search-thumb" src="${escaparHTML(resolverUrlImagen(producto.imagenes[0]))}" alt="${escaparHTML(producto.nombre)}">`
+                    : '<span class="admin-search-thumb-placeholder"><i class="fa-solid fa-box" aria-hidden="true"></i></span>';
+                const categoriaTexto = producto.categoriaNombre || producto.categoriaGrupo || '';
                 const precioFormateado = Number(producto.precio || 0).toLocaleString('es-MX');
 
                 return `
-                    <button type="button" class="admin-search-item" role="option" data-id="${escaparHTML(producto.id)}" data-indice="${indice}">
+                    <button type="button" class="admin-search-item" role="option" data-id="${escaparHTML(producto.idProducto)}" data-indice="${indice}">
                         <span class="admin-search-item-main">
                             ${imagenPrincipal}
                             <span class="admin-search-info">
                                 <span class="admin-search-title">${escaparHTML(producto.nombre)}</span>
                                 <span class="admin-search-meta">
-                                    <span class="apex-id-badge">${escaparHTML(producto.id)}</span>
-                                    <span>${escaparHTML(producto.marca)}</span>
+                                    <span class="apex-id-badge">#${escaparHTML(producto.idProducto)}</span>
+                                    <span>${escaparHTML(producto.marca ?? '')}</span>
                                     <span class="admin-search-tag">${escaparHTML(categoriaTexto)}</span>
                                 </span>
                             </span>
@@ -424,8 +471,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const opcion = event.target.closest('.admin-search-item');
         if (!opcion) return;
 
-        const idElegido = opcion.dataset.id;
-        const producto = obtenerProductosController().find(item => item.id === idElegido);
+        const idElegido = Number(opcion.dataset.id);
+        const producto = productosCache.find((item) => Number(item.idProducto) === idElegido);
         seleccionarProductoParaEditar(producto);
     });
 
@@ -465,15 +512,14 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // abro el modal de confirmacion antes de eliminar el producto seleccionado
     btnEliminarProducto?.addEventListener('click', () => {
         if (!idProductoSeleccionado || !modalConfirmarEliminar) return;
 
-        const producto = obtenerProductosController().find(item => item.id === idProductoSeleccionado);
+        const producto = productosCache.find((item) => Number(item.idProducto) === Number(idProductoSeleccionado));
         if (!producto) return;
 
         if (modalEliminarNombre) modalEliminarNombre.textContent = producto.nombre;
-        if (modalEliminarId) modalEliminarId.textContent = producto.id;
+        if (modalEliminarId) modalEliminarId.textContent = `#${producto.idProducto}`;
 
         if (window.bootstrap?.Modal) {
             const instanciaModal = window.bootstrap.Modal.getOrCreateInstance(modalConfirmarEliminar);
@@ -481,11 +527,15 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // ejecuto la eliminacion cuando confirmo dentro del modal
-    btnConfirmarEliminar?.addEventListener('click', () => {
+    btnConfirmarEliminar?.addEventListener('click', async () => {
         if (!idProductoSeleccionado) return;
 
-        const respuesta = eliminarProductoController(idProductoSeleccionado);
+        const idAEliminar = idProductoSeleccionado;
+        const nombreAEliminar = nombreProductoSeleccionado;
+
+        btnConfirmarEliminar.disabled = true;
+        const respuesta = await eliminarProductoController(idAEliminar);
+        btnConfirmarEliminar.disabled = false;
 
         if (window.bootstrap?.Modal && modalConfirmarEliminar) {
             const instanciaModal = window.bootstrap.Modal.getOrCreateInstance(modalConfirmarEliminar);
@@ -496,9 +546,10 @@ document.addEventListener('DOMContentLoaded', () => {
             mostrarNotificacion({
                 tipo: 'exito',
                 titulo: 'Producto eliminado',
-                contenidoHTML: `<strong>${escaparHTML(respuesta.producto.nombre)}</strong> (<span class="apex-id-badge">${escaparHTML(respuesta.producto.id)}</span>) se eliminó del catálogo.`,
-                autoCerrar: true
+                contenidoHTML: `<strong>${escaparHTML(nombreAEliminar)}</strong> (<span class="apex-id-badge">#${escaparHTML(idAEliminar)}</span>) se eliminó del catálogo.`,
+                autoCerrar: true,
             });
+            await recargarProductosCache();
             if (buscadorProducto) {
                 buscadorProducto.value = '';
                 actualizarBotonLimpiarBusqueda();
@@ -511,55 +562,93 @@ document.addEventListener('DOMContentLoaded', () => {
                 titulo: 'No se pudo eliminar',
                 contenidoHTML: `
                     <ul class="mb-0 ps-3">
-                        ${respuesta.errores.map(err => `<li>${escaparHTML(err)}</li>`).join('')}
+                        ${respuesta.errores.map((err) => `<li>${escaparHTML(err)}</li>`).join('')}
                     </ul>
                 `,
-                autoCerrar: false
+                autoCerrar: false,
             });
         }
     });
 
-    // proceso el envio del formulario segun si estoy creando o modificando un producto
     formulario.addEventListener('submit', async (event) => {
         event.preventDefault();
         event.stopPropagation();
 
+        const esModificar = modoActual === 'modificar';
+        if (esModificar && !idProductoSeleccionado) {
+            mostrarNotificacion({
+                tipo: 'error',
+                titulo: 'Ningún producto seleccionado',
+                contenidoHTML: 'Busca y selecciona primero un producto existente para poder modificarlo.',
+                autoCerrar: false,
+            });
+            return;
+        }
+
+        const archivosNuevos = inputImagenes?.files ? Array.from(inputImagenes.files) : [];
+        const imagenesBase = esModificar ? [...imagenesActuales] : [];
+
+        const borrador = {
+            nombre: inputNombre.value,
+            categoriaId: selectCategoria.value,
+            marca: inputMarca.value,
+            modelo: inputModelo.value,
+            descripcion: inputDescripcion.value,
+            precio: inputPrecio.value,
+            stock: inputStock.value,
+            imagenes: imagenesBase,
+        };
+
+        // Validamos antes de subir archivos para no dejar fotos huerfanas si falta un campo
+        const erroresPrevios = validarProductoJSON(borrador, {
+            cantidadArchivosNuevos: archivosNuevos.length,
+        });
+
+        if (erroresPrevios.length > 0) {
+            mostrarNotificacion({
+                tipo: 'error',
+                titulo: 'Datos incompletos o inválidos',
+                contenidoHTML: `
+                    <ul class="mb-0 ps-3">
+                        ${erroresPrevios.map((err) => `<li>${escaparHTML(err)}</li>`).join('')}
+                    </ul>
+                `,
+                autoCerrar: false,
+            });
+            return;
+        }
+
+        const textoOriginalBtn = btnGuardarProducto.innerHTML;
+        btnGuardarProducto.disabled = true;
+        btnGuardarProducto.innerHTML = '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Guardando...';
+
         try {
-            const imagenesCodificadas = await convertirArchivosABase64(inputImagenes.files);
+            const urlsSubidas = archivosNuevos.length > 0
+                ? await subirImagenesController(archivosNuevos)
+                : [];
 
-            if (modoActual === 'modificar') {
-                if (!idProductoSeleccionado) {
-                    mostrarNotificacion({
-                        tipo: 'error',
-                        titulo: 'Ningún producto seleccionado',
-                        contenidoHTML: 'Busca y selecciona primero un producto existente para poder modificarlo.',
-                        autoCerrar: false
-                    });
-                    return;
-                }
+            const payloadFinal = {
+                ...borrador,
+                calificacion: esModificar ? calificacionProductoSeleccionado : null,
+                imagenes: [...imagenesBase, ...urlsSubidas],
+            };
 
-                // conservo las imagenes actuales y agrego las nuevas si subi archivos
-                const imagenesFinales = [...imagenesActuales, ...imagenesCodificadas];
+            const respuesta = esModificar
+                ? await actualizarProductoController(idProductoSeleccionado, payloadFinal)
+                : await crearProductoController(payloadFinal);
 
-                const payloadEdicion = {
-                    nombre: inputNombre.value,
-                    categoria: selectCategoria.value,
-                    marca: inputMarca.value,
-                    modelo: inputModelo.value,
-                    descripcion: inputDescripcion.value,
-                    precio: inputPrecio.value,
-                    imagenes: imagenesFinales
-                };
+            if (respuesta.exito) {
+                const p = respuesta.producto;
+                mostrarNotificacion({
+                    tipo: 'exito',
+                    titulo: esModificar ? 'Producto actualizado' : 'Producto registrado',
+                    contenidoHTML: `<strong>${escaparHTML(p.nombre)}</strong> (<span class="apex-id-badge">#${escaparHTML(p.idProducto)}</span>) se guardó correctamente.`,
+                    autoCerrar: true,
+                });
 
-                const respuesta = actualizarProductoController(idProductoSeleccionado, payloadEdicion);
+                await recargarProductosCache();
 
-                if (respuesta.exito) {
-                    mostrarNotificacion({
-                        tipo: 'exito',
-                        titulo: 'Producto actualizado',
-                        contenidoHTML: `<strong>${escaparHTML(respuesta.producto.nombre)}</strong> (<span class="apex-id-badge">${escaparHTML(respuesta.producto.id)}</span>) se actualizó correctamente.`,
-                        autoCerrar: true
-                    });
+                if (esModificar) {
                     if (buscadorProducto) {
                         buscadorProducto.value = '';
                         actualizarBotonLimpiarBusqueda();
@@ -567,61 +656,34 @@ document.addEventListener('DOMContentLoaded', () => {
                     cerrarDropdownBuscador();
                     limpiarSeleccionProducto();
                 } else {
-                    mostrarNotificacion({
-                        tipo: 'error',
-                        titulo: 'Datos incompletos o inválidos',
-                        contenidoHTML: `
-                            <ul class="mb-0 ps-3">
-                                ${respuesta.errores.map(err => `<li>${escaparHTML(err)}</li>`).join('')}
-                            </ul>
-                        `,
-                        autoCerrar: false
-                    });
+                    formulario.reset();
                 }
-                return;
-            }
-
-            // armo el payload para registrar un producto nuevo
-            const payloadNuevo = {
-                nombre: inputNombre.value,
-                categoria: selectCategoria.value,
-                marca: inputMarca.value,
-                modelo: inputModelo.value,
-                descripcion: inputDescripcion.value,
-                precio: inputPrecio.value,
-                imagenes: imagenesCodificadas
-            };
-
-            const respuesta = crearProductoController(payloadNuevo);
-
-            if (respuesta.exito) {
-                mostrarNotificacion({
-                    tipo: 'exito',
-                    titulo: 'Producto registrado',
-                    contenidoHTML: `<strong>${escaparHTML(respuesta.producto.nombre)}</strong> se añadió al catálogo con el ID <span class="apex-id-badge">${escaparHTML(respuesta.producto.id)}</span>`,
-                    autoCerrar: true
-                });
-                formulario.reset();
             } else {
                 mostrarNotificacion({
                     tipo: 'error',
-                    titulo: 'Datos incompletos o inválidos',
+                    titulo: 'No se pudo guardar',
                     contenidoHTML: `
                         <ul class="mb-0 ps-3">
-                            ${respuesta.errores.map(err => `<li>${escaparHTML(err)}</li>`).join('')}
+                            ${respuesta.errores.map((err) => `<li>${escaparHTML(err)}</li>`).join('')}
                         </ul>
                     `,
-                    autoCerrar: false
+                    autoCerrar: false,
                 });
             }
         } catch (error) {
             console.error('Error en el formulario:', error);
             mostrarNotificacion({
                 tipo: 'error',
-                titulo: 'Error al procesar imágenes',
-                contenidoHTML: 'No se pudieron leer los archivos seleccionados. Intenta nuevamente.',
-                autoCerrar: false
+                titulo: 'Error al subir imágenes o guardar',
+                contenidoHTML: escaparHTML(error.message || 'No se pudo completar la operación.'),
+                autoCerrar: false,
             });
+        } finally {
+            btnGuardarProducto.disabled = esModificar && !idProductoSeleccionado;
+            btnGuardarProducto.innerHTML = textoOriginalBtn;
         }
     });
+
+    // Carga inicial de categorias y productos desde la API
+    await Promise.all([cargarCategoriasEnSelect(), recargarProductosCache()]);
 });

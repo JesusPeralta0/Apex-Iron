@@ -1,43 +1,62 @@
 import { Swal } from '/js/vendor.js';
+import { getAuthToken, getStoredUser, resolverUrlImagen } from '/js/api.js';
 
-// =========================================================
-// LÓGICA DEL CARRITO DE COMPRAS (OFFCANVAS NAVBAR)
-// =========================================================
-let carrito = JSON.parse(localStorage.getItem('apex_cart')) || [];
+function escaparHTML(texto) {
+    const div = document.createElement('div');
+    div.textContent = texto ?? '';
+    return div.innerHTML;
+}
 
-/**
- * Función que inicializa los elementos siempre presentes en el
- * carrito, como sus botones de vaciar y comprar.
- */
+function cargarCarritoSanitizado() {
+    try {
+        const crudo = JSON.parse(localStorage.getItem('apex_cart')) || [];
+        if (!Array.isArray(crudo)) return [];
+        const limpio = crudo
+            .filter((item) => Number.isInteger(Number(item.id)) && Number(item.id) > 0)
+            .map((item) => ({
+                id: Number(item.id),
+                nombre: item.nombre,
+                precio: Number(item.precio),
+                stock: Number.isFinite(Number(item.stock)) ? Number(item.stock) : null,
+                imagen: resolverUrlImagen(item.imagen),
+                cantidad: Math.max(1, Number(item.cantidad) || 1),
+            }));
+        if (limpio.length !== crudo.length) {
+            localStorage.setItem('apex_cart', JSON.stringify(limpio));
+        }
+        return limpio;
+    } catch {
+        return [];
+    }
+}
+
+let carrito = cargarCarritoSanitizado();
+
 export function initCarrito() {
     const btnVaciar = document.getElementById('btn-vaciar');
     const btnPagar = document.getElementById('btn-pagar');
 
-    btnVaciar.addEventListener('click', () => {
+    btnVaciar?.addEventListener('click', () => {
         if (carrito.length === 0) return;
         carrito = [];
         guardarCarrito();
     });
 
-    btnPagar.addEventListener('click', () => {
+    btnPagar?.addEventListener('click', () => {
         if (carrito.length === 0) return;
 
-        const usuario = JSON.parse(localStorage.getItem('apex_user'));
-        
-        if (!usuario) {
+        const usuario = getStoredUser();
+        const token = getAuthToken();
+
+        if (!usuario || !token) {
             window.location.href = '/auth/login/';
             return;
         }
 
-        // Redirige a la vista de pago
         window.location.href = '/checkout/';
     });
 }
 
-/**
- * Función que cambia lo que se muestra en el carrito si hay alguna
- * actualización en cuanto a los productos que se compran.
- */
 export function renderizarCarrito() {
     const contenedorItems = document.getElementById('cart-items');
     const badgeCount = document.getElementById('cart-count');
@@ -49,30 +68,30 @@ export function renderizarCarrito() {
     badgeCount.textContent = totalPiezas;
 
     if (carrito.length === 0) {
-        contenedorItems.innerHTML = `<p class="text-center text-secondary mt-5" id="cart-empty">Tu carrito está vacío</p>`;
+        contenedorItems.innerHTML = '<p class="text-center text-secondary mt-5" id="cart-empty">Tu carrito está vacío</p>';
         totalEl.textContent = '$0.00';
         return;
     }
 
     let totalDinero = 0;
 
-    contenedorItems.innerHTML = carrito.map(item => {
+    contenedorItems.innerHTML = carrito.map((item) => {
         const subtotal = item.precio * item.cantidad;
         totalDinero += subtotal;
 
         return `
             <div class="d-flex align-items-center justify-content-between border-bottom border-secondary py-3 gap-2">
-                <img src="${item.imagen}" alt="${item.nombre}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 8px; background: #0d1333;">
+                <img src="${escaparHTML(resolverUrlImagen(item.imagen))}" alt="${escaparHTML(item.nombre)}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 8px; background: #0d1333;">
                 <div class="flex-grow-1">
-                    <h6 class="mb-0 text-white small fw-semibold">${item.nombre}</h6>
+                    <h6 class="mb-0 text-white small fw-semibold">${escaparHTML(item.nombre)}</h6>
                     <small class="text-info">$${item.precio.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</small>
                     <div class="d-flex align-items-center gap-2 mt-1">
-                        <button class="btn btn-sm btn-outline-light py-0 px-2" onclick="cambiarCantidadCarrito('${item.id}', -1)">-</button>
+                        <button class="btn btn-sm btn-outline-light py-0 px-2" onclick="cambiarCantidadCarrito(${item.id}, -1)">-</button>
                         <span class="small fw-bold">${item.cantidad}</span>
-                        <button class="btn btn-sm btn-outline-light py-0 px-2" onclick="cambiarCantidadCarrito('${item.id}', 1)">+</button>
+                        <button class="btn btn-sm btn-outline-light py-0 px-2" onclick="cambiarCantidadCarrito(${item.id}, 1)">+</button>
                     </div>
                 </div>
-                <button class="btn btn-sm text-danger" onclick="eliminarDelCarrito('${item.id}')">
+                <button class="btn btn-sm text-danger" onclick="eliminarDelCarrito(${item.id})">
                     <i class="bi bi-trash3"></i>
                 </button>
             </div>
@@ -88,17 +107,24 @@ function guardarCarrito() {
 }
 
 window.agregarAlCarrito = function (producto) {
-    const existente = carrito.find(item => String(item.id) === String(producto.id));
+    const idNum = Number(producto.id);
+    if (!Number.isInteger(idNum) || idNum <= 0) return;
+
+    const existente = carrito.find((item) => Number(item.id) === idNum);
+    const stockMax = Number.isFinite(Number(producto.stock)) ? Number(producto.stock) : null;
 
     if (existente) {
-        existente.cantidad += producto.cantidad || 1;
+        const nuevaCantidad = existente.cantidad + (producto.cantidad || 1);
+        existente.cantidad = stockMax !== null ? Math.min(nuevaCantidad, stockMax) : nuevaCantidad;
+        if (stockMax !== null) existente.stock = stockMax;
     } else {
         carrito.push({
-            id: producto.id,
+            id: idNum,
             nombre: producto.nombre,
             precio: Number(producto.precio),
-            imagen: producto.imagen || '/res/logos/apex-simple.png',
-            cantidad: producto.cantidad || 1
+            stock: stockMax,
+            imagen: resolverUrlImagen(producto.imagen),
+            cantidad: producto.cantidad || 1,
         });
     }
 
@@ -113,23 +139,30 @@ window.agregarAlCarrito = function (producto) {
             showConfirmButton: false,
             timer: 1800,
             background: '#0d1333',
-            color: '#ffffff'
+            color: '#ffffff',
         });
     }
 };
 
 window.cambiarCantidadCarrito = function (id, delta) {
-    const index = carrito.findIndex(item => String(item.id) === String(id));
+    const index = carrito.findIndex((item) => Number(item.id) === Number(id));
     if (index === -1) return;
 
-    carrito[index].cantidad += delta;
-    if (carrito[index].cantidad <= 0) {
+    const item = carrito[index];
+    const nuevaCantidad = item.cantidad + delta;
+
+    if (delta > 0 && item.stock !== null && nuevaCantidad > item.stock) {
+        return;
+    }
+
+    item.cantidad = nuevaCantidad;
+    if (item.cantidad <= 0) {
         carrito.splice(index, 1);
     }
     guardarCarrito();
 };
 
 window.eliminarDelCarrito = function (id) {
-    carrito = carrito.filter(item => String(item.id) !== String(id));
+    carrito = carrito.filter((item) => Number(item.id) !== Number(id));
     guardarCarrito();
 };
