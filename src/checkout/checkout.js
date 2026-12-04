@@ -1,19 +1,38 @@
 import { Swal } from '/js/vendor.js';
+import { apiFetch, getAuthToken, getStoredUser, resolverUrlImagen } from '/js/api.js';
 import '/componentes/navbar/navbar.js';
 import '/componentes/Footer/footer-loader.js';
-import('/agente-ironcito/js/ironcito-agente.js').catch(() => { });
+import('/agente-ironcito/js/ironcito-agente.js').catch(() => {});
 
-const carrito = JSON.parse(localStorage.getItem('apex_cart')) || [];
-const usuario = JSON.parse(localStorage.getItem('apex_user'));
+const carrito = (JSON.parse(localStorage.getItem('apex_cart')) || [])
+    .filter((item) => Number.isInteger(Number(item.id)) && Number(item.id) > 0);
+const usuario = getStoredUser();
+const token = getAuthToken();
 
-// Protección de ruta: si no hay sesión o el carrito está vacío, regresa
-if (!usuario) {
+// Protección de ruta: exige JWT y carrito con productos válidos
+if (!usuario || !token) {
     window.location.href = '/auth/login/';
 } else if (carrito.length === 0) {
     window.location.href = '/';
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    if (!usuario || !token || carrito.length === 0) return;
+
+    const inputNombre = document.getElementById('envio-nombre');
+    const inputTelefono = document.getElementById('envio-telefono');
+    const inputDireccion = document.getElementById('envio-direccion');
+
+    if (inputNombre && !inputNombre.value) {
+        inputNombre.value = `${usuario.nombre || ''} ${usuario.apellido || ''}`.trim();
+    }
+    if (inputTelefono && !inputTelefono.value) {
+        inputTelefono.value = usuario.telefono || '';
+    }
+    if (inputDireccion && !inputDireccion.value) {
+        inputDireccion.value = usuario.direccion || '';
+    }
+
     renderizarResumen();
     configurarMetodoPago();
     configurarFormulario();
@@ -40,7 +59,7 @@ function renderizarResumen() {
         return `
             <div class="d-flex align-items-center justify-content-between border-bottom border-secondary py-2 gap-2">
                 <div class="d-flex align-items-center gap-2">
-                    <img src="${item.imagen}" alt="${item.nombre}" style="width: 45px; height: 45px; object-fit: cover; border-radius: 6px;">
+                    <img src="${resolverUrlImagen(item.imagen)}" alt="${item.nombre}" style="width: 45px; height: 45px; object-fit: cover; border-radius: 6px;">
                     <div>
                         <p class="mb-0 small fw-semibold text-white">${item.nombre}</p>
                         <small class="text-secondary">Cantidad: ${item.cantidad}</small>
@@ -252,70 +271,83 @@ function configurarFormulario() {
         btnConfirmar.disabled = true;
         btnConfirmar.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>Procesando pago...`;
 
-       try {
-            await new Promise(resolve => setTimeout(resolve, 1400));
+               try {
+            const nombreEnvio = inputNombre.value.trim();
+            const totalEstimado = carrito.reduce((acc, item) => acc + (item.precio * item.cantidad), 0);
+            const ficha = esTarjeta ? null : generarFichaPago(metodo, totalEstimado);
 
-            const totalCompra = carrito.reduce((acc, item) => acc + (item.precio * item.cantidad), 0);
+            // Nunca se envian datos de tarjeta al backend
+            const respuesta = await apiFetch('/pedidos/checkout', {
+                method: 'POST',
+                handleUnauthorized: true,
+                body: {
+                    estado: esTarjeta ? 'PAGADO' : 'PENDIENTE',
+                    metodoPago: metodo,
+                    nombreEnvio,
+                    telefonoEnvio: telefono,
+                    direccionEnvio: direccion,
+                    referenciaPago: ficha?.referencia || null,
+                    items: carrito.map((item) => ({
+                        idProducto: Number(item.id),
+                        cantidad: Number(item.cantidad),
+                    })),
+                },
+            });
 
-            // Solo SPEI y OXXO generan ficha
-            const ficha = esTarjeta ? null : generarFichaPago(metodo, totalCompra);
-            const folio = 'APX-' + Math.floor(1000 + Math.random() * 9000);
+            const pedidoCreado = respuesta.pedido;
+            const idPedidoReal = pedidoCreado.idPedido;
+            const totalReal = Number(pedidoCreado.total ?? totalEstimado);
+            const totalTexto = `$${totalReal.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
 
-            const nuevoPedido = {
-                folio,
-                fecha: new Date().toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' }),
-                usuarioEmail: usuario.email,
-                estado: esTarjeta ? 'Completado' : 'Pendiente de pago',
-                metodoPago: metodo,
-                direccionEnvio: direccion,
-                telefono,
-                total: totalCompra,
-                referenciaPago: ficha?.referencia || null,
-                venceEl: ficha?.venceTxt || null,
-                productos: [...carrito]
-            };
-
-            const pedidosGuardados = JSON.parse(localStorage.getItem('apex_pedidos') || '[]');
-            pedidosGuardados.push(nuevoPedido);
-            localStorage.setItem('apex_pedidos', JSON.stringify(pedidosGuardados));
             localStorage.removeItem('apex_cart');
 
             const estilosSwal = {
                 background: '#0d1333',
                 color: '#ffffff',
                 confirmButtonText: 'Ver mis pedidos',
-                confirmButtonColor: '#0dcaf0'
+                confirmButtonColor: '#0dcaf0',
             };
 
             if (esTarjeta) {
                 await Swal.fire({
                     icon: 'success',
                     title: '¡Compra realizada con éxito!',
-                    html: `Tu pedido <b>${folio}</b> ha sido confirmado.<br>Total pagado: <b>$${totalCompra.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</b>`,
-                    ...estilosSwal
+                    html: `Tu pedido <b>#${idPedidoReal}</b> ha sido confirmado.<br>Total pagado: <b>${totalTexto}</b>`,
+                    ...estilosSwal,
                 });
             } else {
+                const montoEstimadoTexto = `$${totalEstimado.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
+                const htmlFicha = ficha.html.replace(montoEstimadoTexto, totalTexto);
                 await Swal.fire({
                     icon: 'info',
                     title: 'Pedido registrado',
-                    html: `Tu pedido <b>${folio}</b> quedará confirmado cuando recibamos tu pago.<hr class="opacity-25">${ficha.html}`,
-                    ...estilosSwal
+                    html: `Tu pedido <b>#${idPedidoReal}</b> quedará confirmado cuando recibamos tu pago.<hr class="opacity-25">${htmlFicha}`,
+                    ...estilosSwal,
                 });
             }
 
             window.location.href = '/perfil/';
-
         } catch (error) {
             console.error('Error al procesar el pago:', error);
             btnConfirmar.disabled = false;
             btnConfirmar.innerHTML = textoOriginalBtn;
+
+            let titulo = 'No se pudo procesar el pago';
+            let mensaje = error.message || 'Intenta de nuevo en unos momentos.';
+
+            if (error.status === 409) {
+                titulo = 'Stock insuficiente';
+            } else if (error.status === 400 && error.errors) {
+                mensaje = Object.values(error.errors).join(' | ');
+            }
+
             Swal.fire({
                 icon: 'error',
-                title: 'No se pudo procesar el pago',
-                text: 'Intenta de nuevo en unos momentos.',
+                title: titulo,
+                text: mensaje,
                 background: '#0d1333',
                 color: '#ffffff',
-                confirmButtonColor: '#0dcaf0'
+                confirmButtonColor: '#0dcaf0',
             });
         }
     });
