@@ -36,18 +36,11 @@ const WIDGET_STYLESHEET_ID = 'ironcito-agente-css';
 
 let widgetInstance = null;
 
-// verifica si existe una sesion activa de apex-iron
-// (acepta jwt en apex_token y, durante la transicion desde localStorage, objeto valido en apex_user)
+// verifica si existe una sesion activa mediante jwt en apex_token
 function isUserAuthenticated() {
   try {
     const token = localStorage.getItem('apex_token');
-    if (token && token.trim()) return true;
-
-    const rawUser = localStorage.getItem('apex_user');
-    if (!rawUser) return false;
-    const parsed = JSON.parse(rawUser);
-    const user = parsed?.usuario && typeof parsed.usuario === 'object' ? parsed.usuario : parsed;
-    return Boolean(user && typeof user === 'object' && (user.id || user.correo || user.email || user.nombre));
+    return Boolean(token && token.trim());
   } catch {
     return false;
   }
