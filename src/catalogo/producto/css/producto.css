@@ -1,8 +1,4 @@
 #producto {
-    .sticky {
-        top: 20vh !important;
-    }
-
     .producto-detalle-rating {
         .producto-rating {
             padding-left: 0;
