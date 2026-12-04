@@ -65,11 +65,11 @@
                                 <div class="row g-3">
                                     <div class="col-md-6">
                                         <label class="form-label">Nombre</label>
-                                        <input type="text" id="inputNombre" class="form-control" required>
+                                        <input type="text" id="inputNombre" class="form-control" maxlength="45" required>
                                     </div>
                                     <div class="col-md-6">
                                         <label class="form-label">Apellido</label>
-                                        <input type="text" id="inputApellido" class="form-control" required>
+                                        <input type="text" id="inputApellido" class="form-control" maxlength="45" required>
                                     </div>
                                     <div class="col-md-6">
                                         <label class="form-label">Correo electrónico</label>
@@ -77,11 +77,11 @@
                                     </div>
                                     <div class="col-md-6">
                                         <label class="form-label">Teléfono</label>
-                                        <input type="tel" id="inputTelefono" class="form-control" placeholder="5512345678">
+                                        <input type="tel" id="inputTelefono" class="form-control" placeholder="5512345678" maxlength="10" required>
                                     </div>
                                     <div class="col-12">
                                         <label class="form-label">Dirección de entrega</label>
-                                        <input type="text" id="inputDireccion" class="form-control" placeholder="Calle, número, colonia, ciudad">
+                                        <input type="text" id="inputDireccion" class="form-control" placeholder="Calle, número, colonia, ciudad" maxlength="255" required>
                                     </div>
                                     <div class="col-12">
                                         <label class="form-label">Nueva contraseña <span class="opacity-75">(déjala vacía para conservar la actual)</span></label>
@@ -111,13 +111,14 @@
                                         <tr>
                                             <th># Pedido</th>
                                             <th>Fecha</th>
+                                            <th>Total</th>
                                             <th>Estado</th>
                                             <th class="text-end">Detalles</th>
                                         </tr>
                                     </thead>
                                     <tbody id="tablaPedidos">
                                         <tr>
-                                            <td colspan="4" class="text-center opacity-75 py-4">Cargando tus pedidos...</td>
+                                            <td colspan="5" class="text-center opacity-75 py-4">Cargando tus pedidos...</td>
                                         </tr>
                                     </tbody>
                                 </table>
