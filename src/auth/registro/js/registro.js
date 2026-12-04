@@ -121,11 +121,8 @@ if (formRegistro) {
 
         // Verificar si el usuario ya existe en la base de datos
         async function registrarUsuario() {
-            const response = await fetch('http://100.58.130.2/api/auth/register', {
+            const response = await apiFetch('/auth/register', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
                 body: JSON.stringify({
                     nombre,
                     apellido,
@@ -135,11 +132,25 @@ if (formRegistro) {
                     direccion: 'Cambiar en el perfil'
                 })
             });
-
-            const data = await response.json();
+            const data = await response;
 
             localStorage.setItem('apex_token', data.token);
             localStorage.setItem('apex_user', JSON.stringify(data.usuario));
+            console.log(data);
+
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    icon: 'success',
+                    title: '¡Cuenta creada!',
+                    text: 'Tu registro fue exitoso. Ahora puedes iniciar sesión.',
+                    timer: 1800,
+                    showConfirmButton: false
+                }).then(() => {
+                    window.location.href = '../login/';
+                });
+            } else {
+                window.location.href = '../login/';
+            }
         }
         registrarUsuario();
     });
