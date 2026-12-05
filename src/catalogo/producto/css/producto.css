@@ -55,6 +55,154 @@
       transform: translateY(-2px);
     }
 
+    /* === Pestañas de Descripción y Características técnicas === */
+    .producto-tabs {
+      display: flex;
+      gap: 0.5rem;
+      padding: 0.35rem;
+      border-radius: 12px;
+      background: rgba(5, 8, 24, 0.45);
+      border: 1px solid rgba(137, 202, 217, 0.22);
+    }
+
+    .producto-tab {
+      flex: 1 1 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      min-height: 42px;
+      padding: 0.5rem 0.9rem;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--apex-accent);
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .producto-tab:hover {
+      color: var(--apex-light);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .producto-tab:focus-visible {
+      outline: 2px solid var(--apex-secondary);
+      outline-offset: 2px;
+    }
+
+    .producto-tab.active {
+      background: linear-gradient(135deg, #0c024e, #2515cc);
+      border-color: rgba(137, 202, 217, 0.45);
+      color: var(--apex-light);
+      font-weight: 600;
+      box-shadow: 0 4px 14px rgba(12, 2, 78, 0.55);
+    }
+
+    .producto-tab-panels {
+      min-height: 140px;
+    }
+
+    .producto-descripcion {
+      line-height: 1.65;
+      white-space: pre-line;
+      word-break: break-word;
+      color: rgba(255, 255, 255, 0.9) !important;
+      font-size: 0.98rem;
+    }
+
+    .producto-specs-list {
+      background: rgba(5, 8, 24, 0.42);
+      border: 1px solid rgba(137, 202, 217, 0.22);
+      border-radius: 12px;
+      padding: 0.85rem 1.1rem;
+      max-height: 320px;
+      overflow-y: auto;
+    }
+
+    .producto-specs-list::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .producto-specs-list::-webkit-scrollbar-thumb {
+      background: rgba(137, 202, 217, 0.35);
+      border-radius: 4px;
+    }
+
+    .producto-spec-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem 0.5rem;
+      padding: 0.42rem 0;
+      border-bottom: 1px solid rgba(137, 202, 217, 0.12);
+      font-size: 0.92rem;
+      line-height: 1.5;
+    }
+
+    .producto-spec-row:last-child {
+      border-bottom: 0;
+      padding-bottom: 0.1rem;
+    }
+
+    .producto-spec-row:first-child {
+      padding-top: 0.1rem;
+    }
+
+    .producto-spec-key {
+      color: var(--apex-secondary);
+      font-weight: 600;
+    }
+
+    .producto-spec-value {
+      color: rgba(255, 255, 255, 0.92);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .producto-spec-line {
+      padding: 0.3rem 0;
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 0.92rem;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .producto-spec-spacer {
+      height: 0.55rem;
+    }
+
+    .producto-specs-empty {
+      display: flex;
+      align-items: center;
+      color: rgba(255, 255, 255, 0.72);
+      font-size: 0.92rem;
+      line-height: 1.5;
+      background: rgba(5, 8, 24, 0.32);
+      border: 1px dashed rgba(137, 202, 217, 0.25);
+      border-radius: 12px;
+      padding: 1.15rem 1.1rem;
+    }
+
+    .producto-specs-empty i {
+      color: var(--apex-secondary);
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 575.98px) {
+      .producto-tabs {
+        flex-direction: column;
+      }
+
+      .producto-tab {
+        width: 100%;
+        font-size: 0.88rem;
+      }
+    }
+
     /* === Sección de Opiniones y Reseñas === */
     .resenas-header {
       border-bottom: 1px solid rgba(137, 202, 217, 0.22);

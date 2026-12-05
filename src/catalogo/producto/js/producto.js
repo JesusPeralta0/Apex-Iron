@@ -71,6 +71,109 @@ function actualizarCalificacionVisual(calificacion) {
     }
 }
 
+function activarTabProducto(nombreTab = 'descripcion') {
+    const tabDescripcion = document.getElementById('tab-descripcion');
+    const tabCaracteristicas = document.getElementById('tab-caracteristicas');
+    const panelDescripcion = document.getElementById('panel-descripcion');
+    const panelCaracteristicas = document.getElementById('panel-caracteristicas');
+
+    if (!tabDescripcion || !tabCaracteristicas || !panelDescripcion || !panelCaracteristicas) return;
+
+    const esCaracteristicas = nombreTab === 'caracteristicas';
+
+    tabDescripcion.classList.toggle('active', !esCaracteristicas);
+    tabDescripcion.setAttribute('aria-selected', String(!esCaracteristicas));
+    tabDescripcion.tabIndex = esCaracteristicas ? -1 : 0;
+
+    tabCaracteristicas.classList.toggle('active', esCaracteristicas);
+    tabCaracteristicas.setAttribute('aria-selected', String(esCaracteristicas));
+    tabCaracteristicas.tabIndex = esCaracteristicas ? 0 : -1;
+
+    panelDescripcion.classList.toggle('d-none', esCaracteristicas);
+    panelDescripcion.hidden = esCaracteristicas;
+
+    panelCaracteristicas.classList.toggle('d-none', !esCaracteristicas);
+    panelCaracteristicas.hidden = !esCaracteristicas;
+}
+
+function inicializarTabsProducto() {
+    const tablist = document.querySelector('.producto-tabs');
+    if (!tablist || tablist.dataset.tabsBound === 'true') return;
+
+    tablist.dataset.tabsBound = 'true';
+    const tabs = Array.from(tablist.querySelectorAll('.producto-tab'));
+
+    tabs.forEach((tab, index) => {
+        tab.addEventListener('click', () => {
+            activarTabProducto(tab.dataset.tab);
+        });
+
+        tab.addEventListener('keydown', (event) => {
+            let nextIndex = null;
+            if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length;
+            else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + tabs.length) % tabs.length;
+            else if (event.key === 'Home') nextIndex = 0;
+            else if (event.key === 'End') nextIndex = tabs.length - 1;
+
+            if (nextIndex !== null) {
+                event.preventDefault();
+                const destino = tabs[nextIndex];
+                activarTabProducto(destino.dataset.tab);
+                destino.focus();
+            }
+        });
+    });
+}
+
+function renderCaracteristicasTecnicas(caracteristicas) {
+    const contenedor = document.getElementById('p-caracteristicas-tecnicas');
+    if (!contenedor) return;
+
+    const textoLimpio = typeof caracteristicas === 'string'
+        ? caracteristicas.replace(/\r\n/g, '\n').trim()
+        : '';
+
+    if (!textoLimpio) {
+        contenedor.innerHTML = `
+            <div class="producto-specs-empty">
+                <i class="fa-solid fa-circle-info me-2" aria-hidden="true"></i>
+                <span>Este producto aún no cuenta con características técnicas registradas.</span>
+            </div>
+        `;
+        return;
+    }
+
+    const lineas = textoLimpio.split('\n');
+    let anteriorVacia = false;
+    const partes = [];
+
+    for (const linea of lineas) {
+        const recortada = linea.trim();
+        if (!recortada) {
+            if (!anteriorVacia && partes.length > 0) {
+                partes.push('<div class="producto-spec-spacer" aria-hidden="true"></div>');
+                anteriorVacia = true;
+            }
+            continue;
+        }
+
+        anteriorVacia = false;
+        const matchClaveValor = recortada.match(/^(?:[-•*]\s+)?([^:]{1,48}):\s+(.+)$/);
+        if (matchClaveValor && !/^https?$/i.test(matchClaveValor[1].trim())) {
+            partes.push(`
+                <div class="producto-spec-row">
+                    <span class="producto-spec-key">${escaparHTML(matchClaveValor[1].trim())}:</span>
+                    <span class="producto-spec-value">${escaparHTML(matchClaveValor[2].trim())}</span>
+                </div>
+            `);
+        } else {
+            partes.push(`<div class="producto-spec-line">${escaparHTML(linea.trimEnd())}</div>`);
+        }
+    }
+
+    contenedor.innerHTML = `<div class="producto-specs-list">${partes.join('')}</div>`;
+}
+
 function renderProducto(producto) {
     if (!producto) {
         document.getElementById('producto').innerHTML = `
@@ -100,6 +203,9 @@ function renderProducto(producto) {
     actualizarCalificacionVisual(producto.calificacion);
     document.getElementById('p-modelo').textContent = `MODELO: ${producto.modelo ?? ''}`;
     document.getElementById('p-descripcion').textContent = descripcion;
+    renderCaracteristicasTecnicas(producto.caracteristicasTecnicas);
+    inicializarTabsProducto();
+    activarTabProducto('descripcion');
 
     // Indicadores dinámicos de la galería
     const indicadoresEl = document.getElementById('p-indicadores');

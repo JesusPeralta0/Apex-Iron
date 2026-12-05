@@ -47,6 +47,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const inputMarca = document.querySelector('#marca');
     const inputModelo = document.querySelector('#modelo');
     const inputDescripcion = document.querySelector('#descripcion');
+    const inputCaracteristicasTecnicas = document.querySelector('#caracteristicasTecnicas');
     const inputPrecio = document.querySelector('#precio');
     const inputStock = document.querySelector('#stock');
     const labelImagenes = document.querySelector('#labelImagenes');
@@ -245,6 +246,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         inputMarca.value = producto.marca ?? '';
         inputModelo.value = producto.modelo ?? '';
         inputDescripcion.value = producto.descripcion ?? '';
+        if (inputCaracteristicasTecnicas) {
+            inputCaracteristicasTecnicas.value = producto.caracteristicasTecnicas ?? '';
+        }
         inputPrecio.value = producto.precio ?? '';
         if (inputStock) inputStock.value = producto.stock ?? 0;
         if (inputImagenes) inputImagenes.value = '';
@@ -594,6 +598,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             marca: inputMarca.value,
             modelo: inputModelo.value,
             descripcion: inputDescripcion.value,
+            caracteristicasTecnicas: inputCaracteristicasTecnicas ? inputCaracteristicasTecnicas.value : null,
             precio: inputPrecio.value,
             stock: inputStock.value,
             imagenes: imagenesBase,
