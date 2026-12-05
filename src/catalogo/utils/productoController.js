@@ -16,6 +16,12 @@ function extraerErroresApi(error, mensajeFallback) {
     return [error?.message || mensajeFallback];
 }
 
+function normalizarTextoOpcional(valor) {
+    if (typeof valor !== 'string') return null;
+    const limpio = valor.replace(/\r\n/g, '\n').trim();
+    return limpio.length > 0 ? limpio : null;
+}
+
 export function validarProductoJSON(datos = {}, { cantidadArchivosNuevos = 0 } = {}) {
     const nombre = datos.nombre?.trim() || '';
     const marca = datos.marca?.trim() || '';
@@ -83,6 +89,7 @@ export async function crearProductoController(payload) {
             body: {
                 nombre: payload.nombre.trim(),
                 descripcion: payload.descripcion.trim(),
+                caracteristicasTecnicas: normalizarTextoOpcional(payload.caracteristicasTecnicas),
                 precio: Number(payload.precio),
                 stock: Number(payload.stock),
                 categoriaId: Number(payload.categoriaId),
@@ -120,6 +127,7 @@ export async function actualizarProductoController(idProducto, payload) {
             body: {
                 nombre: payload.nombre.trim(),
                 descripcion: payload.descripcion.trim(),
+                caracteristicasTecnicas: normalizarTextoOpcional(payload.caracteristicasTecnicas),
                 precio: Number(payload.precio),
                 stock: Number(payload.stock),
                 categoriaId: Number(payload.categoriaId),

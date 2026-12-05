@@ -329,6 +329,23 @@ body {
     color: rgba(137, 202, 217, 0.68);
 }
 
+#camposProducto:disabled .panel-adm-field-help {
+    color: rgba(191, 195, 200, 0.5);
+}
+
+.panel-adm-optional {
+    font-size: 0.82em;
+    font-weight: 400;
+    color: var(--apex-accent);
+}
+
+.panel-adm-field-help {
+    color: var(--apex-accent);
+    font-size: 0.84rem;
+    line-height: 1.4;
+    margin-top: 0.4rem;
+}
+
 .vidrio #camposProducto:disabled .form-control,
 .vidrio #camposProducto:disabled .form-select,
 .vidrio #camposProducto:disabled input[type="file"].form-control {
