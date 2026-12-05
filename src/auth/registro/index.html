@@ -21,10 +21,27 @@
 
     <!-- Contenedor principal centrado -->
     <main class="login container d-flex justify-content-center align-items-center py-5" style="min-height: 85vh;">
-        <div class="vidrio card p-4" style="width: 100%; max-width: 450px;">
-            <form id="formRegistro" novalidate>
-                <h3 class="form-title text-white text-center mb-4">Crear Cuenta</h3>
+        <div class="vidrio card p-4" style="width: 100%; max-width: 460px;">
+            <h3 id="registroTitulo" class="form-title text-white text-center mb-1">Crear Cuenta</h3>
+            <p id="registroSubtitulo" class="auth-subtitle text-center small mb-3">
+                Completa tus datos para registrarte en Apex-Iron.
+            </p>
 
+            <!-- Indicador de pasos (Registro -> Verificación OTP) -->
+            <div class="otp-steps mb-4" aria-label="Progreso de registro">
+                <div class="otp-step active" id="indicadorPaso1" aria-current="step">
+                    <span class="otp-step-num">1</span>
+                    <span class="otp-step-label">Tus datos</span>
+                </div>
+                <span class="otp-step-line" aria-hidden="true"></span>
+                <div class="otp-step" id="indicadorPaso2">
+                    <span class="otp-step-num">2</span>
+                    <span class="otp-step-label">Verificar correo</span>
+                </div>
+            </div>
+
+            <!-- PASO 1: Formulario de registro -->
+            <form id="formRegistro" novalidate>
                 <div class="row g-2 mb-3">
                     <div class="col-6">
                         <label for="nombre" class="form-label">Nombre</label>
@@ -43,6 +60,14 @@
                     <input id="email" name="email" type="email" class="form-control" placeholder="tu@correo.com"
                         maxlength="100" required>
                     <small class="text-danger d-none" id="e-email">Ingresa un correo válido</small>
+
+                    <!-- Atajo si el correo ya existía pero está pendiente de verificación (409) -->
+                    <div id="avisoPendienteVerificacion" class="otp-conflict-box d-none mt-2">
+                        <p class="mb-2">¿Tu cuenta con este correo aún está pendiente de verificación?</p>
+                        <button type="button" id="btnIrAVerificar" class="btn btn-sm btn-apex-secondary w-100">
+                            Ingresar o reenviar código de verificación
+                        </button>
+                    </div>
                 </div>
 
                 <div class="mb-3">
@@ -75,6 +100,50 @@
                 </div>
 
                 <button type="submit" class="btn btn-light w-100 fw-bold mt-2">Crear Cuenta</button>
+            </form>
+
+            <!-- PASO 2: Verificación de correo con código OTP de 6 dígitos -->
+            <form id="formVerificarCorreo" class="d-none" novalidate>
+                <div class="otp-correo-resumen mb-3">
+                    <div class="otp-correo-info">
+                        <span class="otp-correo-label">Código enviado a:</span>
+                        <strong id="correoResumen" class="otp-correo-valor"></strong>
+                    </div>
+                    <button type="button" id="btnVolverRegistro" class="btn btn-link btn-sm auth-link-btn p-0">
+                        Volver
+                    </button>
+                </div>
+
+                <p id="otpAvisoMensaje" class="otp-aviso small mb-3">
+                    Te enviamos un código de verificación de 6 dígitos a tu correo. Revisa también tu carpeta de spam.
+                </p>
+
+                <div class="mb-3">
+                    <label for="codigoVerificacion" class="form-label">Código de verificación (6 dígitos)</label>
+                    <input
+                        id="codigoVerificacion"
+                        name="codigo"
+                        type="text"
+                        inputmode="numeric"
+                        autocomplete="one-time-code"
+                        maxlength="6"
+                        class="form-control otp-code-input"
+                        placeholder="000000"
+                        required>
+                    <small id="e-codigo" class="text-danger d-none">Ingresa el código de 6 dígitos</small>
+                </div>
+
+                <small id="e-verificar-global" class="text-danger d-none d-block mb-3"></small>
+
+                <button type="submit" id="btnConfirmarCodigo" class="btn-apex-primary w-100 fw-bold mt-2">
+                    Verificar correo
+                </button>
+
+                <div class="text-center mt-3">
+                    <button type="button" id="btnReenviarCodigo" class="btn btn-link btn-sm auth-link-btn">
+                        Reenviar código
+                    </button>
+                </div>
             </form>
 
             <p class="mt-3 small text-center text-secondary">

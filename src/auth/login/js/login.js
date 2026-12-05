@@ -1,10 +1,41 @@
 import { apiFetch } from '/js/api.js';
+import { crearControladorVerificacionCorreo } from '../../utils/verificacionCorreo.js';
 
 const formLogin = document.getElementById('formLogin');
+const formVerificarCorreo = document.getElementById('formVerificarCorreo');
 const emailInput = document.getElementById('email');
 const passInput = document.getElementById('pass');
 const loginErrorGlobal = document.getElementById('e-login');
 const btnSubmit = formLogin?.querySelector('button[type="submit"]');
+
+function mostrarVistaLogin() {
+    formVerificarCorreo?.classList.add('d-none');
+    formLogin?.classList.remove('d-none');
+    emailInput?.focus();
+}
+
+function mostrarVistaVerificacion() {
+    formLogin?.classList.add('d-none');
+    formVerificarCorreo?.classList.remove('d-none');
+}
+
+const verificador = crearControladorVerificacionCorreo({
+    formVerificar: formVerificarCorreo,
+    correoResumenEl: document.getElementById('correoResumen'),
+    avisoEl: document.getElementById('otpAvisoMensaje'),
+    codigoEl: document.getElementById('codigoVerificacion'),
+    errCodigoEl: document.getElementById('e-codigo'),
+    errGlobalEl: document.getElementById('e-verificar-global'),
+    btnVerificar: document.getElementById('btnConfirmarCodigo'),
+    btnReenviar: document.getElementById('btnReenviarCodigo'),
+    btnVolver: document.getElementById('btnVolverLogin'),
+    textoBtnVerificar: 'Verificar e iniciar sesión',
+    mensajeSesionExito: '¡Correo verificado e inicio de sesión exitoso! Bienvenido a Apex Iron.',
+    tituloSwalExito: '¡Correo verificado!',
+    textoSwalExito: 'Tu cuenta ha sido verificada. Iniciando sesión...',
+    onMostrar: mostrarVistaVerificacion,
+    onVolver: mostrarVistaLogin,
+});
 
 function setErrorGeneral(mensaje = '') {
     if (!loginErrorGlobal) return;
@@ -90,7 +121,16 @@ if (formLogin && emailInput && passInput) {
 
             window.location.href = '/';
         } catch (error) {
-            if (error.status === 401) {
+            if (error.status === 403) {
+                verificador?.abrir({
+                    correo: emailInput.value.trim(),
+                    mensaje:
+                        error.message ||
+                        'Debes verificar tu correo electrónico antes de iniciar sesión. Ingresa el código de 6 dígitos o solicita uno nuevo.',
+                    varianteAviso: 'warning',
+                    iniciarContador: false,
+                });
+            } else if (error.status === 401) {
                 setErrorGeneral('Correo o contraseña incorrectos');
             } else if (error.status === 400 && error.errors) {
                 const primerMensaje = Object.values(error.errors)[0];
