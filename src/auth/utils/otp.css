@@ -1,0 +1,161 @@
+/* Estilos compartidos para el flujo de verificación de correo con código OTP de 6 dígitos */
+
+.auth-subtitle {
+  color: rgba(255, 255, 255, 0.78);
+  line-height: 1.45;
+}
+
+/* Indicador de progreso de 2 pasos */
+.otp-steps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.otp-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: rgba(255, 255, 255, 0.52);
+  font-size: 0.85rem;
+  font-weight: 500;
+  transition: color 0.2s ease;
+}
+
+.otp-step-num {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(137, 202, 217, 0.3);
+  color: rgba(255, 255, 255, 0.75);
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.otp-step.active {
+  color: var(--apex-light);
+}
+
+.otp-step.active .otp-step-num {
+  background: linear-gradient(135deg, #0c024e, #2515cc);
+  border-color: var(--apex-secondary);
+  color: var(--apex-light);
+  box-shadow: 0 0 12px rgba(137, 202, 217, 0.35);
+}
+
+.otp-step.completed {
+  color: var(--apex-secondary);
+}
+
+.otp-step.completed .otp-step-num {
+  background: rgba(137, 202, 217, 0.2);
+  border-color: var(--apex-secondary);
+  color: var(--apex-secondary);
+}
+
+.otp-step-line {
+  width: 34px;
+  height: 1px;
+  background: rgba(137, 202, 217, 0.3);
+}
+
+/* Resumen de correo en paso de verificación */
+.otp-correo-resumen {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.65rem 0.9rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(137, 202, 217, 0.28);
+}
+
+.otp-correo-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.otp-correo-label {
+  font-size: 0.76rem;
+  color: var(--apex-secondary);
+}
+
+.otp-correo-valor {
+  font-size: 0.9rem;
+  color: var(--apex-light);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Aviso informativo / estado del código */
+.otp-aviso {
+  color: rgba(255, 255, 255, 0.82);
+  line-height: 1.45;
+  padding: 0.65rem 0.85rem;
+  border-radius: 10px;
+  background: rgba(137, 202, 217, 0.1);
+  border: 1px solid rgba(137, 202, 217, 0.25);
+}
+
+.otp-aviso.is-warning {
+  color: #ffe8a3;
+  background: rgba(255, 193, 7, 0.12);
+  border-color: rgba(255, 193, 7, 0.38);
+}
+
+.otp-aviso.is-success {
+  color: #b7f7ce;
+  background: rgba(74, 222, 128, 0.12);
+  border-color: rgba(74, 222, 128, 0.38);
+}
+
+/* Aviso inline para correo ya registrado pendiente de verificación (409) */
+.otp-conflict-box {
+  padding: 0.75rem 0.9rem;
+  border-radius: 10px;
+  background: rgba(137, 202, 217, 0.1);
+  border: 1px solid rgba(137, 202, 217, 0.32);
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+/* Campo de código OTP de 6 dígitos */
+.otp-code-input {
+  text-align: center;
+  letter-spacing: 0.45em;
+  font-weight: 700;
+  font-size: 1.25rem !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.otp-code-input::placeholder {
+  letter-spacing: 0.45em;
+}
+
+.auth-link-btn {
+  color: var(--apex-secondary);
+  text-decoration: none;
+  font-weight: 500;
+  font-size: 0.88rem;
+}
+
+.auth-link-btn:hover:not(:disabled) {
+  color: var(--apex-light);
+  text-decoration: underline;
+}
+
+.auth-link-btn:disabled {
+  color: rgba(255, 255, 255, 0.45);
+  text-decoration: none;
+  cursor: not-allowed;
+}

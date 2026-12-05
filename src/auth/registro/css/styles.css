@@ -3,6 +3,7 @@
 @import url("/css/generales.css");
 @import url("/componentes/navbar/navbar.css");
 @import url("/componentes/Footer/footer.css");
+@import url("../../utils/otp.css");
 
 main::before {
   content: "";
