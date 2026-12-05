@@ -36,8 +36,8 @@
             </div>
             <div class="container">
                 <div class="row g-4">
-                    <div class="col-12 col-lg-6">
-                        <div class="sticky sticky-lg-top z-2">
+                    <div class="col-12 col-lg-6 d-flex align-items-center">
+                        <div class="w-100">
                             <div class="card-img d-flex ratio ratio-4x3">
                                 <!-- Galeria -->
                                 <div id="galeria-producto" class="carousel slide galeria" data-bs-interval="false" data-bs-touch="false">
@@ -52,19 +52,43 @@
                     </div>
 
                     <div class="col-12 col-lg-6">
-                        <div class="vidrio rounded-3 p-3 h-100 d-flex flex-column">
-                            <div class="m-5">
+                        <div class="vidrio rounded-3 p-4 p-md-5 h-100 d-flex flex-column producto-detalle-card">
+                            <div class="producto-detalle-meta mb-4">
                                 <h2 id="p-marca" class="h5 text-apex-secondary mb-2"></h2>
                                 <div id="p-calificacion" class="producto-detalle-rating h5 text-apex-secondary mb-3"></div>
                                 <h2 id="p-modelo" class="h5 text-apex-secondary mb-0"></h2>
                             </div>
 
-                            <div class="flex-grow-1 d-flex align-items-center py-3">
-                                <p id="p-descripcion" class="mx-5 text-apex-secondary mb-0"></p>
+                            <!-- Pestañas de Descripción y Características técnicas -->
+                            <div class="producto-tabs mb-3" role="tablist" aria-label="Información del producto">
+                                <button type="button" id="tab-descripcion" class="producto-tab active"
+                                    role="tab" aria-selected="true" aria-controls="panel-descripcion"
+                                    data-tab="descripcion">
+                                    <i class="fa-solid fa-align-left" aria-hidden="true"></i>
+                                    <span>Descripción</span>
+                                </button>
+                                <button type="button" id="tab-caracteristicas" class="producto-tab"
+                                    role="tab" aria-selected="false" aria-controls="panel-caracteristicas"
+                                    data-tab="caracteristicas">
+                                    <i class="fa-solid fa-microchip" aria-hidden="true"></i>
+                                    <span>Características técnicas</span>
+                                </button>
                             </div>
 
-                            <div class="m-5 text-center">
-                                <a href="#" id="btn-comprar" class="btn-apex-primary text-decoration-none text-center w-75">Comprar</a>
+                            <div class="producto-tab-panels flex-grow-1 py-2">
+                                <div id="panel-descripcion" class="producto-tab-panel" role="tabpanel"
+                                    aria-labelledby="tab-descripcion">
+                                    <p id="p-descripcion" class="producto-descripcion text-apex-secondary mb-0"></p>
+                                </div>
+
+                                <div id="panel-caracteristicas" class="producto-tab-panel d-none" role="tabpanel"
+                                    aria-labelledby="tab-caracteristicas" hidden>
+                                    <div id="p-caracteristicas-tecnicas" class="producto-specs"></div>
+                                </div>
+                            </div>
+
+                            <div class="mt-4 pt-2 text-center">
+                                <a href="#" id="btn-comprar" class="btn-apex-primary text-decoration-none text-center d-inline-block w-75">Comprar</a>
                             </div>
 
                         </div>

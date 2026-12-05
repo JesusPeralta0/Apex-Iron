@@ -1,233 +1,169 @@
-import { productos, addProduct, updateProduct, deleteProduct, getProducts } from "./productos.js";
+import { apiFetch } from '/js/api.js';
 
-// normalizo el nombre de la categoria para que coincida con las opciones del formulario y el catalogo
-export function normalizarCategoria(categoria = '') {
-    const clave = String(categoria)
-        .trim()
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[_-]+/g, ' ')
-        .replace(/\s+/g, ' ');
-
-    const mapaCategorias = {
-        'componentes': 'Componentes',
-        'almacenamiento': 'Almacenamiento',
-        'conectividad': 'Conectividad',
-        'accesorios para laptop': 'Accesorios para laptop',
-        'accesorios laptop': 'Accesorios para laptop',
-        'accesorios': 'Accesorios para laptop',
-        'laptops': 'Laptops',
-        'pcs': 'PCs',
-        'perifericos': 'Perifericos',
-        'audio y video': 'Audio y video'
-    };
-
-    return mapaCategorias[clave] || '';
-}
-
-// genero un id unico segun la categoria evitando duplicados si antes borre productos
-function generarIdProducto(categoria) {
-    const mapaPrefijos = {
-        'Componentes': 'com',
-        'Accesorios para laptop': 'acc',
-        'Perifericos': 'per',
-        'Almacenamiento': 'alm',
-        'Conectividad': 'con',
-        'Audio y video': 'auv',
-        'Laptops': 'lpt',
-        'PCs': 'pcs'
-    };
-
-    const categoriaNormalizada = normalizarCategoria(categoria);
-    const prefijo = mapaPrefijos[categoriaNormalizada];
-    let consecutivo = productos.length + 1;
-    let idGenerado = `${prefijo}-${String(consecutivo).padStart(3, '0')}`;
-
-    while (productos.some(p => p.id === idGenerado)) {
-        consecutivo += 1;
-        idGenerado = `${prefijo}-${String(consecutivo).padStart(3, '0')}`;
+function extraerErroresApi(error, mensajeFallback) {
+    if (error?.status === 401) {
+        return ['Tu sesión ha expirado. Inicia sesión nuevamente como administrador.'];
     }
-
-    return idGenerado;
+    if (error?.status === 403) {
+        return ['No tienes permisos de administrador para realizar esta acción.'];
+    }
+    if (error?.status === 409) {
+        return [error.message || 'No se puede eliminar este producto porque aparece en pedidos registrados.'];
+    }
+    if (error?.errors && typeof error.errors === 'object') {
+        return Object.values(error.errors);
+    }
+    return [error?.message || mensajeFallback];
 }
 
-// calculo la categoria padre correspondiente para agrupar el producto en el catalogo
-function generarCategoriaPadre(categoria) {
-    const mapaCatPadre = {
-        'Componentes': 'componentes-alto-rendimiento',
-        'Almacenamiento': 'componentes-alto-rendimiento',
-        'Conectividad': 'componentes-alto-rendimiento',
-        'Accesorios para laptop': 'laptops-equipos-armados',
-        'Perifericos': 'perifericos-accesorios',
-        'Audio y video': 'perifericos-accesorios',
-        'Laptops': 'laptops-equipos-armados',
-        'PCs': 'laptops-equipos-armados'
-    };
-
-    const categoriaNormalizada = normalizarCategoria(categoria);
-    return mapaCatPadre[categoriaNormalizada] || '';
+function normalizarTextoOpcional(valor) {
+    if (typeof valor !== 'string') return null;
+    const limpio = valor.replace(/\r\n/g, '\n').trim();
+    return limpio.length > 0 ? limpio : null;
 }
 
-// valido el payload antes de crear o actualizar un producto
-export function validarProductoJSON(datos = {}) {
+export function validarProductoJSON(datos = {}, { cantidadArchivosNuevos = 0 } = {}) {
+    const nombre = datos.nombre?.trim() || '';
+    const marca = datos.marca?.trim() || '';
+    const modelo = datos.modelo?.trim() || '';
+    const descripcion = datos.descripcion?.trim() || '';
     const precio = Number(datos.precio);
+    const stock = Number(datos.stock);
+    const categoriaId = Number(datos.categoriaId);
 
-    let listaImagenes = [];
-    if (Array.isArray(datos.imagenes)) {
-        listaImagenes = datos.imagenes.filter(img => typeof img === 'string' && img.trim());
-    } else if (typeof datos.imagen === 'string' && datos.imagen.trim()) {
-        listaImagenes = [datos.imagen.trim()];
-    }
-
-    const categoriaEntrada = datos.categoria?.trim() || '';
-    const categoriaLimpia = normalizarCategoria(categoriaEntrada);
-    const catPadreCalculada = generarCategoriaPadre(categoriaLimpia);
+    const imagenesExistentes = Array.isArray(datos.imagenes)
+        ? datos.imagenes.filter((img) => typeof img === 'string' && img.trim())
+        : [];
+    const totalImagenes = imagenesExistentes.length + Number(cantidadArchivosNuevos || 0);
 
     const reglas = [
-        { error: !datos.nombre?.trim() || datos.nombre.trim().length < 3, msg: 'El nombre debe tener al menos 3 caracteres.' },
-        { error: !categoriaEntrada, msg: 'La categoría es obligatoria.' },
-        { error: Boolean(categoriaEntrada) && !catPadreCalculada, msg: 'La categoría seleccionada no es válida.' },
-        { error: !datos.marca?.trim(), msg: 'La marca es obligatoria.' },
-        { error: !datos.modelo?.trim(), msg: 'El modelo es obligatorio.' },
-        { error: !datos.descripcion?.trim() || datos.descripcion.trim().length < 10, msg: 'La descripción debe contener al menos 10 caracteres.' },
-        { error: isNaN(precio) || precio <= 0, msg: 'El precio debe ser un número mayor a 0.' },
-        { error: listaImagenes.length === 0 || !listaImagenes[0]?.trim(), msg: 'Se requiere al menos una imagen válida.' }
+        { error: nombre.length < 3 || nombre.length > 150, msg: 'El nombre debe tener entre 3 y 150 caracteres.' },
+        { error: !Number.isInteger(categoriaId) || categoriaId <= 0, msg: 'Selecciona una categoría válida.' },
+        { error: !marca || marca.length > 60, msg: 'La marca es obligatoria (máximo 60 caracteres).' },
+        { error: !modelo || modelo.length > 80, msg: 'El modelo es obligatorio (máximo 80 caracteres).' },
+        { error: descripcion.length < 10, msg: 'La descripción debe contener al menos 10 caracteres.' },
+        { error: !Number.isFinite(precio) || precio <= 0 || precio > 99999999.99, msg: 'El precio debe ser un número mayor a 0.' },
+        { error: !Number.isInteger(stock) || stock < 0, msg: 'El stock debe ser un número entero mayor o igual a 0.' },
+        { error: totalImagenes === 0, msg: 'Se requiere al menos una imagen válida.' },
     ];
 
-    // regreso los errores encontrados
-    return reglas.filter(r => r.error).map(r => r.msg);
+    return reglas.filter((r) => r.error).map((r) => r.msg);
 }
 
-// consulto todos los productos actuales y despues aqui conecto la peticion a mysql
-export function obtenerProductosController() {
-    return getProducts();
+export async function obtenerCategoriasController() {
+    const data = await apiFetch('/categorias', { auth: false });
+    return Array.isArray(data) ? data : [];
 }
 
-// creo un producto nuevo a partir del payload del formulario
-export function crearProductoController(payload) {
+export async function obtenerProductosController() {
+    const data = await apiFetch('/productos', { auth: false });
+    return Array.isArray(data) ? data : [];
+}
+
+export async function subirImagenesController(fileList) {
+    const archivos = Array.from(fileList || []);
+    if (archivos.length === 0) return [];
+
+    const formData = new FormData();
+    archivos.forEach((archivo) => formData.append('files', archivo));
+
+    const data = await apiFetch('/productos/imagenes', {
+        method: 'POST',
+        body: formData,
+        handleUnauthorized: true,
+    });
+
+    return Array.isArray(data?.urls) ? data.urls : [];
+}
+
+export async function crearProductoController(payload) {
     const errores = validarProductoJSON(payload);
-
     if (errores.length > 0) {
+        return { exito: false, producto: null, errores };
+    }
+
+    try {
+        const producto = await apiFetch('/productos', {
+            method: 'POST',
+            handleUnauthorized: true,
+            body: {
+                nombre: payload.nombre.trim(),
+                descripcion: payload.descripcion.trim(),
+                caracteristicasTecnicas: normalizarTextoOpcional(payload.caracteristicasTecnicas),
+                precio: Number(payload.precio),
+                stock: Number(payload.stock),
+                categoriaId: Number(payload.categoriaId),
+                marca: payload.marca.trim(),
+                modelo: payload.modelo.trim(),
+                calificacion: null,
+                imagenes: payload.imagenes,
+            },
+        });
+        return { exito: true, producto, errores: [] };
+    } catch (error) {
         return {
             exito: false,
             producto: null,
-            errores: errores
+            errores: extraerErroresApi(error, 'No se pudo registrar el producto.'),
         };
     }
-
-    let imagenesFinales = [];
-    if (Array.isArray(payload.imagenes)) {
-        imagenesFinales = payload.imagenes.filter(img => typeof img === 'string' && img.trim());
-    } else if (typeof payload.imagen === 'string' && payload.imagen.trim()) {
-        imagenesFinales = [payload.imagen.trim()];
-    }
-
-    const categoriaLimpia = normalizarCategoria(payload.categoria);
-
-    // armo el objeto con los atributos esperados por el catalogo
-    const nuevoProducto = {
-        id: generarIdProducto(categoriaLimpia),
-        nombre: payload.nombre.trim(),
-        categoriaPadre: generarCategoriaPadre(categoriaLimpia),
-        categoria: categoriaLimpia,
-        descripcion: payload.descripcion.trim(),
-        imagenes: imagenesFinales,
-        marca: payload.marca.trim(),
-        modelo: payload.modelo.trim(),
-        precio: Number(payload.precio),
-        calificacion: payload.calificacion || "Nuevo"
-    };
-
-    addProduct(nuevoProducto);
-
-    return {
-        exito: true,
-        producto: nuevoProducto,
-        errores: []
-    };
 }
 
-// actualizo un producto existente validando sus datos y guardando el cambio en localstorage
-export function actualizarProductoController(id, payload) {
-    if (!id || !String(id).trim()) {
-        return {
-            exito: false,
-            producto: null,
-            errores: ['Debes seleccionar un producto para modificar.']
-        };
+export async function actualizarProductoController(idProducto, payload) {
+    const id = Number(idProducto);
+    if (!Number.isInteger(id) || id <= 0) {
+        return { exito: false, producto: null, errores: ['Debes seleccionar un producto válido para modificar.'] };
     }
 
     const errores = validarProductoJSON(payload);
-
     if (errores.length > 0) {
+        return { exito: false, producto: null, errores };
+    }
+
+    try {
+        const producto = await apiFetch(`/productos/${id}`, {
+            method: 'PUT',
+            handleUnauthorized: true,
+            body: {
+                nombre: payload.nombre.trim(),
+                descripcion: payload.descripcion.trim(),
+                caracteristicasTecnicas: normalizarTextoOpcional(payload.caracteristicasTecnicas),
+                precio: Number(payload.precio),
+                stock: Number(payload.stock),
+                categoriaId: Number(payload.categoriaId),
+                marca: payload.marca.trim(),
+                modelo: payload.modelo.trim(),
+                calificacion: payload.calificacion ?? null,
+                imagenes: payload.imagenes,
+            },
+        });
+        return { exito: true, producto, errores: [] };
+    } catch (error) {
         return {
             exito: false,
             producto: null,
-            errores: errores
+            errores: extraerErroresApi(error, 'No se pudo actualizar el producto.'),
         };
     }
-
-    let imagenesFinales = [];
-    if (Array.isArray(payload.imagenes)) {
-        imagenesFinales = payload.imagenes.filter(img => typeof img === 'string' && img.trim());
-    } else if (typeof payload.imagen === 'string' && payload.imagen.trim()) {
-        imagenesFinales = [payload.imagen.trim()];
-    }
-
-    const categoriaLimpia = normalizarCategoria(payload.categoria);
-
-    const datosActualizados = {
-        nombre: payload.nombre.trim(),
-        categoriaPadre: generarCategoriaPadre(categoriaLimpia),
-        categoria: categoriaLimpia,
-        descripcion: payload.descripcion.trim(),
-        imagenes: imagenesFinales,
-        marca: payload.marca.trim(),
-        modelo: payload.modelo.trim(),
-        precio: Number(payload.precio)
-    };
-
-    const productoActualizado = updateProduct(id, datosActualizados);
-
-    if (!productoActualizado) {
-        return {
-            exito: false,
-            producto: null,
-            errores: ['No se encontró el producto seleccionado para actualizar.']
-        };
-    }
-
-    return {
-        exito: true,
-        producto: productoActualizado,
-        errores: []
-    };
 }
 
-// elimino un producto del localstorage y mas adelante aqui hare la peticion delete al backend
-export function eliminarProductoController(id) {
-    if (!id || !String(id).trim()) {
+export async function eliminarProductoController(idProducto) {
+    const id = Number(idProducto);
+    if (!Number.isInteger(id) || id <= 0) {
+        return { exito: false, producto: null, errores: ['Debes seleccionar un producto válido para eliminar.'] };
+    }
+
+    try {
+        await apiFetch(`/productos/${id}`, {
+            method: 'DELETE',
+            handleUnauthorized: true,
+        });
+        return { exito: true, producto: { idProducto: id }, errores: [] };
+    } catch (error) {
         return {
             exito: false,
             producto: null,
-            errores: ['Debes seleccionar un producto para eliminar.']
+            errores: extraerErroresApi(error, 'No se pudo eliminar el producto.'),
         };
     }
-
-    const productoEliminado = deleteProduct(id);
-
-    if (!productoEliminado) {
-        return {
-            exito: false,
-            producto: null,
-            errores: ['No se encontró el producto que intentas eliminar.']
-        };
-    }
-
-    return {
-        exito: true,
-        producto: productoEliminado,
-        errores: []
-    };
 }
